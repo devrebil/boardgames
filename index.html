@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v23-->
+<html lang="ko"><!--v24-->
 <head>
 <meta charset="utf-8">
 <title>BOARD GAMES</title>
@@ -262,6 +262,10 @@ html.rfl{overflow:hidden}#xrw.full{position:fixed;inset:0;z-index:8;background:#
 #bjw:not(.d3) #bjf{position:static;justify-self:center;margin-top:6px}
 @media(max-height:720px) and (orientation:portrait){#play:not(.mfl) #bjw.d3{height:33vh;min-height:200px}#play:not(.mfl) .bjc button{width:48px;height:48px;font-size:14px;border-width:4px}#play:not(.mfl) #bja{gap:6px}#play:not(.mfl) #bja .big{min-height:46px}#play:not(.mfl) #bja .row button:not(.big){min-height:40px}#play:not(.mfl) #bjm{margin:0}#play:not(.mfl) .bjb .jua{font-size:22px}}
 #hub{width:min(100%,460px,60vh);height:11px;border-radius:9px;background:#0005;overflow:hidden}#hub i{display:block;height:100%;background:var(--sun);transform-origin:left}#hub .hot{background:var(--coral)}#hus{width:min(100%,460px,60vh);display:flex;justify-content:space-between;align-items:baseline;color:#fff;min-height:30px}#hus .jua{font-size:24px;font-weight:400}#hus span{color:#ffd23f;font-weight:700}#hug.pop{animation:hupo .16s ease-out}@keyframes hupo{from{transform:scale(.95);opacity:.4}}.bjb small{font-size:12px;opacity:.85}
+#knock{position:fixed;z-index:40;top:10px;left:0;right:0;margin:auto;width:min(420px,calc(100vw - 20px));background:#fffdf7;color:#06292d;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px #06292d80;display:grid;gap:10px;font-size:16px;text-align:left;animation:knk .25s}@keyframes knk{from{opacity:0;margin-top:-20px}}
+#knock p{margin:0;line-height:1.35;overflow-wrap:anywhere}#knock small{color:#47666a}#knock div{display:grid;grid-template-columns:1fr 1fr;gap:8px}#knock button{min-height:46px;background:#e6f2ef;color:#06292d;font-size:16px;opacity:1}#knock .go{background:#ffd23f;font-weight:700}
+.mrot #knock{top:50%;left:100%;right:auto;margin:0;width:min(420px,calc(100vh - 20px));transform:translate(-50%,-50%) translateX(-62px) rotate(90deg);animation:none}
+.lnote{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -316,7 +320,7 @@ html.rfl{overflow:hidden}#xrw.full{position:fixed;inset:0;z-index:8;background:#
 .seg{display:flex;gap:4px}.seg button,#lobby .seg button{min-height:44px;padding:0 11px;border-radius:10px;background:var(--soft);font-size:14px;opacity:1}.seg [aria-pressed=true],#lobby .seg [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:700}#lobby .seg button:disabled:not([aria-pressed=true]){display:none}
 </style>
 <main id="lobby" hidden>
-  <div class="code"><div>방 코드</div><div id="code" class="jua"></div><div class="row"><button id="bCopy" style="background:var(--soft)">초대 링크 보내기</button></div></div>
+  <div class="code"><div>방 코드</div><div id="code" class="jua"></div><div class="row"><button id="bCopy" style="background:var(--soft)">초대 링크 보내기</button></div><p class="lnote">링크로 오면 바로 들어와요. 코드로 오면 방장이 허락해야 들어와요.</p></div>
   <div id="games"></div>
   <div id="lopt"></div>
   <ul id="seats"></ul>
@@ -3669,14 +3673,16 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-const VER=23,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+const VER=24,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+/* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
+const newRid=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x&31]).join(''),ridOf=v=>/^[a-z0-9]{10}$/.test(v)?v:'';
 const uid=store.get('uid')||[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');store.set('uid',uid);
 /* 마지막 글자에 받침이 없으면 참 */
 const nob=t=>{const c=String(t).charCodeAt(String(t).length-1)-0xac00;return c>=0&&c<11172&&c%28===0};
 const nm=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,10);
 const BOTS=['돛단이','파도','갈매기','등대','조개'];
 const optOf=(k,o)=>Object.fromEntries(GAMES[k].opts.map(p=>[p.k,p.v.some(([v])=>v===o?.[p.k])?o[p.k]:p.d]));
-const R={mode:null,s:null,cur:null,me:0,who:0,ids:[],gone:[],ban:new Set(),past:[],code:'',q:[],busy:false,draining:false,tk:null,dl:0,on:null,
+const R={mode:null,s:null,cur:null,me:0,who:0,ids:[],gone:[],ban:new Set(),okd:new Set(),past:[],code:'',q:[],busy:false,draining:false,tk:null,dl:0,on:null,
   G(){return GAMES[(this.cur||this.s).game]},
   send(a){const c=this.cur;if(c&&c.phase==='play'&&!Tm.may(c,this.who))return toast('지금은 우리 팀 다른 사람 차례예요');if(this.mode==='guest')Net.up({t:'act',a});else this.from(this.who,a)},
   /* 사람 번호로 받은 행동을 자리 번호로 바꿔서 처리 */
@@ -3723,8 +3729,8 @@ const R={mode:null,s:null,cur:null,me:0,who:0,ids:[],gone:[],ban:new Set(),past:
     const t=m==='solo'?'진행한 내용은 저장돼서 이어할 수 있어요.':m==='guest'?lb?'같은 코드로 다시 들어올 수 있어요.':'내 차례는 컴퓨터가 대신 해요. 같은 코드로 다시 들어올 수 있어요.':i>=0?`내가 나가면 <b>${n}</b>님이 방장이 되고, ${lb?'방은 그대로 있어요.':'게임은 계속돼요.'}`:lb?'혼자 있어서 나가면 방이 닫혀요.':'나가면 방이 닫혀요. 이어하기로 다시 열 수 있어요.';
     const b=[['계속 있기',0]];if(m==='host'&&!lb)b.push(['모두 대기실로','l']);b.push(['나가기','x',1]);const r=await ask(`<h2>${lb?'방에서 나갈까요?':'나갈까요?'}</h2><p>${t}</p>`,b);if(this.mode!==m)return;if(r==='l')this.toLobby();else if(r==='x')this.out(m!=='guest'&&!lb&&this.s?.phase!=='end')},
   /* 자리를 비운 사이 다른 사람이 방장이 됐으면 손님으로 돌아가요 */
-  async demote(){const c=this.code;this.leave();toast('자리를 비운 사이 다른 친구가 방장이 됐어요. 다시 들어가는 중이에요');await nap(400);try{await Net.join(c,name()==='나'?'게스트':name(),{back:1})}catch(e){console.warn(e);toast(e.message)}},
-  leave(keep){if(!keep)store.del('save2');store.del('last');store.del('hl');clearTimeout(this.at);Net.stop();this.unmount();Intro.open_=false;Intro.k=null;Object.assign(this,{mode:null,hk:null,s:null,cur:null,who:0,vn:0,ban:new Set(),past:[],ids:[],gone:[],q:[],busy:false,code:'',tk:null,dl:0});if(dlg.open)dlg.close();$('play').hidden=$('lobby').hidden=true;$('home').hidden=false;Tray.ok&&Tray.hide();home();scrollTo(0,0)}
+  async demote(){const c=this.code,v=store.get('save2'),rid=this.s?.rid;this.leave(true);toast('자리를 비운 사이 다른 친구가 방장이 됐어요. 다시 들어가는 중이에요');await nap(400);try{await Net.join(c,name()==='나'?'게스트':name(),{back:1,rid});store.del('save2')}catch(e){console.warn(e);/* 남의 방이 이 번호를 쓰는 중이면 하던 게임은 새 번호로 다시 열어요 */if(e.other&&v?.s){toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...v,code:'',t2:1})}toast(e.message)}},
+  leave(keep){if(!keep)store.del('save2');store.del('last');store.del('hl');clearTimeout(this.at);Net.stop();this.unmount();Intro.open_=false;Intro.k=null;Object.assign(this,{mode:null,hk:null,s:null,cur:null,who:0,vn:0,ban:new Set(),okd:new Set(),past:[],ids:[],gone:[],q:[],busy:false,code:'',tk:null,dl:0});if(dlg.open)dlg.close();$('play').hidden=$('lobby').hidden=true;$('home').hidden=false;Tray.ok&&Tray.hide();home();scrollTo(0,0)}
 };
 let tock=-1;const clock=()=>{const s=R.cur,c=$('clock'),u=s&&s.phase==='play'&&s.until;c.hidden=!u;if(!u)return;const n=Math.max(0,Math.ceil((s.until-performance.now())/1000));c.textContent=Math.min(n,s.opt.time)+'초';c.classList.toggle('hot',n<=10);if(n<=5&&n!==tock&&n>0&&R.G().turn(s.g)===R.me)tune([880]);tock=n};setInterval(clock,250);
 $('chips').onclick=e=>{const b=e.target.closest('[data-p]'),G=R.cur&&R.G();if(!b)return;if(G.onChip){G.onChip(+b.dataset.p);R.show(R.busy)}else Board.show(+b.dataset.p)};
@@ -3845,7 +3851,7 @@ const Net=(()=>{
   const heir=()=>{const L=Tm.pp(R.s);for(let i=0;i<L.length;i++)if(i!==R.who&&!L[i].bot&&L[i].on&&conns.get(R.ids[i])?.open)return i;return-1};
   const snap=async()=>{bk.t=0;if(R.mode!=='host'||!R.s||!window.crypto?.subtle)return;const i=heir(),id=R.ids[i];if(i<0)return;if(bk.h!==id||!bk.k){bk={k:crypto.getRandomValues(new Uint8Array(32)),id:Date.now(),h:id,to:new Set(),t:0}}
     try{for(const[o,c]of conns)if(o!==id&&c.open&&!bk.to.has(c)){bk.to.add(c);send(c,{t:'bk',id:bk.id,key:[...bk.k]})}if(conns.size<2)return;
-      const B=bk,iv=crypto.getRandomValues(new Uint8Array(12)),k=await crypto.subtle.importKey('raw',B.k,'AES-GCM',false,['encrypt']),d=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify({s:R.s,ids:R.ids,who:R.who})));if(B===bk)send(conns.get(id),{t:'bk',id:B.id,iv:[...iv],d:new Uint8Array(d)})}catch(e){console.warn('게임 맡기기 실패',e)}};
+      const B=bk,iv=crypto.getRandomValues(new Uint8Array(12)),k=await crypto.subtle.importKey('raw',B.k,'AES-GCM',false,['encrypt']),d=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify({s:R.s,ids:R.ids,who:R.who,ban:[...R.ban]})));if(B===bk)send(conns.get(id),{t:'bk',id:B.id,iv:[...iv],d:new Uint8Array(d)})}catch(e){console.warn('게임 맡기기 실패',e)}};
   const open_=async key=>{const m=my_;if(!m.d||key?.id!==m.id||!Array.isArray(key.key))return null;try{const k=await crypto.subtle.importKey('raw',new Uint8Array(key.key),'AES-GCM',false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(m.iv)},k,m.d)))}catch(e){console.warn('맡긴 게임을 못 열었어요',e);return null}};
   const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch(e){console.warn('전송 실패',e)}};
   const away=i=>{const s=R.s,P=s&&Tm.pp(s)[i];if(!P||!P.on)return;P.on=false;P.off=R.gone[i]=Date.now();R.push()};
@@ -3855,11 +3861,14 @@ const Net=(()=>{
       if(lim){if(m.t==='hi'&&!hi&&lim.L.length<12){lim.L.push(()=>on(m));lim.key(m.bk)}return}
       if(id&&conns.get(id)===c){const i=R.ids.indexOf(id),P=Tm.pp(R.s)[i];if(P&&!P.on){P.on=true;R.push();R.auto()}}
       if(m.t==='hi'){if(hi)return;seat();if(R.ban.has(String(m.id).slice(0,40)))return send(c,{t:'no',why:'방장이 내보낸 방이에요.'});const s=R.s;if(m.ver!==VER){if(m.ver>VER)toast('새 버전이 나왔어요. 이번 판이 끝나면 새로고침해 주세요.');return send(c,{t:'no',ver:VER,why:m.ver>VER?'방장이 옛날 버전이에요. 방장이 새로고침해야 해요.':'게임이 새로 바뀌었어요. 새로고침해 주세요.'})}id=String(m.id).slice(0,40);let i=R.ids.indexOf(id);if(i===R.who&&i>=0){id=null;return send(c,{t:'no',why:'방장과 같은 브라우저예요. 다른 기기나 시크릿 창에서 들어와 주세요.'})}
+        /* 숨은 번호가 다르면 4자리만 같은 남의 방이에요 */
+        if(i<0&&m.rid!==s.rid&&(m.rid||m.back&&!R.past.includes(id))){id=null;return send(c,{t:'no',other:1,why:'그 방은 닫혔어요. 지금은 다른 방이 같은 번호를 쓰고 있어요.'})}
+        if(i<0&&m.rid!==s.rid&&!R.past.includes(id)&&!R.okd.has(id)){const L=Tm.pp(s),lb=s.phase==='lobby';if(lb?s.players.length<Tm.cap(s):L.some((p,k)=>k!==R.who&&!p.bot&&!p.on)){const me=id;id=null;const why=Knock.add(c,me,nm(m.name)||'손님',!lb,v=>{if(v){R.okd.add(me);hi=0;wt++;on(m)}else send(c,{t:'no',why:v===false?'방장이 거절했어요.':'방장이 답하지 않았어요. 방장에게 말하고 다시 해주세요.'})});return send(c,why?{t:'no',why}:{t:'wait'})}}
         if(i<0){/* 다른 브라우저로 다시 들어온 사람: 끊긴 자리 중 이름이 같거나 직접 고른 자리로 */const L=Tm.pp(s),O=L.map((p,k)=>k).filter(k=>k!==R.who&&!L[k].bot&&!L[k].on),nn=nm(m.name),k=Number.isInteger(m.seat)&&O.includes(m.seat)?m.seat:O.find(k=>L[k].name===nn);if(k!=null){const old=R.ids[k],oc=conns.get(old);conns.delete(old);if(oc)oc.close();R.ids[k]=id;i=k;toast(L[k].name+'님이 돌아왔어요')}else if(s.phase!=='lobby'&&O.length&&!m.seat){id=null;if(++pk<4){hi=0;wt++;setTimeout(()=>{if(!hi){seat();c.close()}},90000)}return send(c,{t:'pick',L:O.map(k=>[k,L[k].name])})}}
-        if(i<0&&m.back&&!R.past.includes(id)){id=null;return send(c,{t:'no',why:'다른 방이에요.'})}
         if(i<0){if(s.phase!=='lobby'){id=null;return send(c,{t:'no',why:'이미 게임이 시작됐어요.'})}if(s.players.length>=Tm.cap(s)){id=null;return send(c,{t:'no',why:'방이 가득 찼어요.'})}s.players.push({name:nm(m.name)||'손님',on:true});R.ids.push(id)}
         else Tm.pp(s)[i].on=true;
         const o=conns.get(id);conns.set(id,c);if(o&&o!==c)o.close();R.push();Talk.hi(m=>send(c,m));R.auto()}
+      else if(m.t==='bye'&&!id)Knock.del(c);
       else if(!id||conns.get(id)!==c)return;
       else if(R.ids.indexOf(id)<0)return;
       else if(m.t==='chat'||m.t==='vc')Talk.host(id,m);
@@ -3879,8 +3888,8 @@ const Net=(()=>{
       if(peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch(e){console.warn('중개 서버에 다시 붙는 중',e)}},3000)})}
   /* 폰이 잠든 사이 중개 서버와 끊겨도 폰은 모를 때가 있어요. 그러면 친구가 다시 못 들어와서 새로 붙어요 */
   let rnw=0,hid=0,probe=null;const renew=()=>{if(!peer||peer.destroyed||R.mode!=='host'||Date.now()-rnw<8000)return;rnw=Date.now();try{if(!peer.disconnected)peer.disconnect();else peer.reconnect()}catch(e){console.warn(e)}};
-  function join(code,name,op={}){const my=++gen;let pu=0,pn=0,clm=0,joined=false,lp=Date.now(),wait_t=0,seat;return new Promise((ok,no)=>{
-      const fail=e=>{if(!joined){stop();no(e)}};
+  function join(code,name,op={}){const my=++gen;let pu=0,pn=0,clm=0,joined=false,lp=Date.now(),wait_t=0,seat,wtg=0;const rid=()=>joined&&R.cur?.rid||op.rid||'',unw=()=>{if(wtg){wtg=0;dlg.oncancel=null;if(dlg.open)dlg.close()}};return new Promise((ok,no)=>{
+      const fail=e=>{unw();if(!joined){stop();no(e)}};
       const retry=()=>{if(my!==gen||!joined||clm)return;$('turnTxt').textContent='다시 연결하는 중';clearTimeout(again);again=setTimeout(()=>{again=0;dial()},2500)};
       probe=()=>{if(my!==gen||!joined)return;if(!up){clearTimeout(again);again=0;return dial()}const t=Date.now();send(up,{t:'ping'});setTimeout(()=>{if(my===gen&&joined&&up&&seen<t){$('turnTxt').textContent='다시 연결하는 중';up=null;clearTimeout(again);again=0;dial()}},3500)};
       /* 방 번호가 비어 있으면(=방장이 정말 사라졌으면) 순서대로 이어받기. 새로고침한 방장이 돌아올 시간은 남겨 둬요 */
@@ -3889,16 +3898,17 @@ const Net=(()=>{
       const dial=()=>{if(my!==gen||clm)return;if(peer)peer.destroy();up=null;peer=mk();const P=peer;P.on('call',c=>Talk.call(c));
         P.on('error',e=>{console.warn('입장 오류',e.type,e);if(P!==peer)return;if(joined&&e.type==='peer-unavailable'){pu=pu||Date.now();pn++;if(claim())return}if(!joined)fail(new Error(e.type==='peer-unavailable'?'그 코드의 방을 못 찾았어요. 코드가 맞는지, 방장 화면이 켜져 있는지 확인해 주세요.':'연결하지 못했어요. 인터넷 상태를 확인해 주세요.'));else retry()});
         P.on('open',()=>{if(P!==peer)return;const c=P.connect(PRE+code,{reliable:true});/* 신호가 꼬여 안 열리면 새로 걸기 */setTimeout(()=>{if(my===gen&&P===peer&&!c.open&&up!==c)dial()},8000);
-          c.on('open',()=>{up=c;seen=Date.now();send(c,{t:'hi',id:uid,name,ver:VER,seat,back:op.back?1:0,bk:my_.key?{id:my_.id,key:my_.key}:null});pu=pn=0;Talk.hello()});
-          c.on('data',m=>{if(P!==peer||!m)return;if(seen<Date.now()-13000&&joined&&R.cur){seen=Date.now();R.show(R.busy)}seen=Date.now();if(m.t==='pick'&&Array.isArray(m.L)){wait_t=Date.now()+80000;const L=m.L.slice(0,5).map(x=>[nm(x[1])||'손님',Number(x[0])]);ask('<h2>어느 자리였나요?</h2><p>게임이 이미 시작됐어요. 끊긴 자리로 돌아갈 수 있어요.</p>',L.concat([['취소',null]])).then(v=>{if(P!==peer)return;if(v==null)return fail(new Error('이미 시작된 게임이에요. 다음 판에 들어와 주세요.'));wait_t=0;seat=v;send(c,{t:'hi',id:uid,name,ver:VER,seat:v})});return}if(m.t==='bk'){if(Array.isArray(m.key)&&m.key.length===32)my_={id:m.id,key:m.key};else if(m.d)my_={id:m.id,iv:m.iv,d:m.d instanceof Uint8Array?m.d:new Uint8Array(m.d)};return}
+          c.on('open',()=>{up=c;seen=Date.now();send(c,{t:'hi',id:uid,name,ver:VER,seat,rid:rid(),back:op.back?1:0,bk:my_.key?{id:my_.id,key:my_.key}:null});pu=pn=0;Talk.hello()});
+          c.on('data',m=>{if(P!==peer||!m)return;if(seen<Date.now()-13000&&joined&&R.cur){seen=Date.now();R.show(R.busy)}seen=Date.now();if(m.t==='wait'){if(joined||wtg)return;wtg=1;wait_t=Date.now()+75000;ask('<h2>방장에게 물어보고 있어요</h2><p>방장이 허락하면 바로 들어가요. 이 화면을 켜 두고 기다려 주세요.</p>',[['그만두기',null]]).then(()=>{if(P===peer&&!joined&&wtg)fail(new Error('들어가기를 그만뒀어요.'))});return}
+            if(m.t==='pick'&&Array.isArray(m.L)){unw();wait_t=Date.now()+80000;const L=m.L.slice(0,5).map(x=>[nm(x[1])||'손님',Number(x[0])]);ask('<h2>어느 자리였나요?</h2><p>게임이 이미 시작됐어요. 끊긴 자리로 돌아갈 수 있어요.</p>',L.concat([['취소',null]])).then(v=>{if(P!==peer)return;if(v==null)return fail(new Error('이미 시작된 게임이에요. 다음 판에 들어와 주세요.'));wait_t=0;seat=v;send(c,{t:'hi',id:uid,name,ver:VER,seat:v,rid:rid()})});return}if(m.t==='bk'){if(Array.isArray(m.key)&&m.key.length===32)my_={id:m.id,key:m.key};else if(m.d)my_={id:m.id,iv:m.iv,d:m.d instanceof Uint8Array?m.d:new Uint8Array(m.d)};return}
             if(m.t==='heir'){my_={full:m.f};$('turnTxt').textContent='방장을 이어받는 중';clm=0;return claim(1)}
-            if(m.t==='no'){if(m.ver>VER)return Fresh.go(code);const w=new Error(String(m.why).slice(0,80));if(joined){R.leave();toast(w.message)}else fail(w)}
+            if(m.t==='no'){if(m.ver>VER){unw();return Fresh.go(code,rid())}const w=new Error(String(m.why).slice(0,80));w.other=!!m.other;if(joined){R.leave();toast(w.message)}else fail(w)}
             else if(m.t==='chat'||m.t==='log'||m.t==='voice'){try{if(joined)Talk.got(m)}catch(e){console.error('채팅 데이터 오류',e)}}
             else if(m.t==='state'){try{const s=m.s,G=GAMES[s.game];if(!G)return;const pc=L=>L.slice(0,6).map(p=>({w:p.w|0,name:nm(p.name)||'손님',bot:!!p.bot,on:!!p.on,tm:p.tm?1:0,rdy:p.rdy?1:0})),pl=pc(s.players),pq=Array.isArray(s.ppl)&&s.ppl.length?pc(s.ppl):null,tm=Tm.clean(s,pq);
-                R.who=Math.max(0,Math.min((pq||pl).length-1,m.you|0));if(!joined){joined=true;R.mode='guest';R.code=code;ok()}
+                R.who=Math.max(0,Math.min((pq||pl).length-1,m.you|0));if(!joined){unw();joined=true;R.mode='guest';R.code=code;ok()}
                 if(dlg.open&&s.phase!=='end'&&R.cur?.phase==='end')dlg.close();
-                R.take({...tm,hw:Math.max(0,s.hw|0),game:s.game,how:s.how?1:0,lp:LP.clean(s.lp,pl.length),opt:optOf(s.game,s.opt),left:Math.max(0,Math.min(1e6,+s.left||0)),phase:['lobby','play','end'].includes(s.phase)?s.phase:'lobby',v:s.v|0,players:pl,g:s.g?G.clean(s.g,pl.length):null},Tm.seat(tm,R.who))}catch(e){console.error('받은 데이터 오류',e)}}});
-          c.on('close',()=>{if(P===peer){up=null;retry()}})})};
+                R.take({...tm,rid:ridOf(s.rid),hw:Math.max(0,s.hw|0),game:s.game,how:s.how?1:0,lp:LP.clean(s.lp,pl.length),opt:optOf(s.game,s.opt),left:Math.max(0,Math.min(1e6,+s.left||0)),phase:['lobby','play','end'].includes(s.phase)?s.phase:'lobby',v:s.v|0,players:pl,g:s.g?G.clean(s.g,pl.length):null},Tm.seat(tm,R.who))}catch(e){console.error('받은 데이터 오류',e)}}});
+          c.on('close',()=>{if(P===peer){up=null;if(wtg)return fail(new Error('방장과 연결이 끊겼어요. 다시 해주세요.'));retry()}})})};
       dial();const dead=()=>{if(my!==gen||joined)return;if(wait_t>Date.now())return setTimeout(dead,3000);if(wait_t)wait_t=0;fail(new Error('연결이 안 돼요. 방장 화면이 켜져 있는지 보고, 안 되면 다른 와이파이나 데이터로 바꿔서 해보세요.'))};setTimeout(dead,op.back?9000:25000);
       clearInterval(beat);beat=setInterval(()=>{if(!joined)return;const q=Date.now()-lp;lp=Date.now();if(q>9000)seen=Math.max(seen,Date.now()-16000);send(up,{t:'ping'});const w=Date.now()-seen;if(up&&w>14000)$('turnTxt').textContent='방장을 기다리는 중';if(up&&w>16000){up=null;retry()}else if(!up&&!again&&w>16000)retry()},4000)})}
   /* 이어받기: 맡아 둔 게임을 열고, 못 열면 같은 코드로 대기실부터 */
@@ -3906,12 +3916,12 @@ const Net=(()=>{
     lim={L:[],key(){}};R.mode='host';R.ids=[];R.s=null;const op=host(code,false,p);
     if(!f&&my_.d&&tl)f=await new Promise(ok=>{const t=setTimeout(()=>ok(null),9000);let b=0;lim.key=async k=>{if(b||!k)return;const v=await open_(k);if(v){b=1;clearTimeout(t);ok(v)}}});
     const q=lim?.L||[];lim=null;if(R.mode!=='host')return;my_={};bk={k:null,id:0,h:null,to:new Set(),t:0};
-    let s;if(f&&f.s&&GAMES[f.s.game]&&f.ids?.[me]===uid){s=f.s;R.ids=f.ids;R.who=me;const L=Tm.pp(s),o=Number.isInteger(f.who)?f.who:hw;L.forEach((P,i)=>{if(!P.bot&&i!==me){P.on=false;P.off=R.gone[i]=Date.now()-(i===o?14000:0)}else if(i===me)P.on=true});s.how=0;if(s.phase==='play')GAMES[s.game].resume?.(s.g);else{R.past.push(R.ids[o]);R.s=s;R.lob();const k=R.ids.indexOf(R.past[R.past.length-1]);if(k>0){s.players.splice(k,1);R.ids.splice(k,1)}}}
-    else{s={game:c.game,opt:c.opt,phase:'lobby',v:0,players:[{name:nmOf,on:true}],g:null};R.ids=[uid];R.who=0;R.past=[...R.past,'*']}
+    let s;if(f&&f.s&&GAMES[f.s.game]&&f.ids?.[me]===uid){s=f.s;R.ban=new Set(Array.isArray(f.ban)?f.ban:[]);R.ids=f.ids;R.who=me;const L=Tm.pp(s),o=Number.isInteger(f.who)?f.who:hw;L.forEach((P,i)=>{if(!P.bot&&i!==me){P.on=false;P.off=R.gone[i]=Date.now()-(i===o?14000:0)}else if(i===me)P.on=true});s.how=0;if(s.phase==='play')GAMES[s.game].resume?.(s.g);else{R.past.push(R.ids[o]);R.s=s;R.lob();const k=R.ids.indexOf(R.past[R.past.length-1]);if(k>0){s.players.splice(k,1);R.ids.splice(k,1)}}}
+    else{s={rid:c.rid,game:c.game,opt:c.opt,phase:'lobby',v:0,players:[{name:nmOf,on:true}],g:null};R.ids=[uid];R.who=0;R.past=[...R.past,'*']}
     Object.assign(R,{s,code,tk:null,hk:null,q:[],busy:false});store.del('last');store.set('hl',Date.now());if(dlg.open)dlg.close();try{await op}catch(e){console.warn('이어받기 오류',e)}R.push();q.forEach(g=>g());toast(s.phase==='play'?'방장이 나가서 내가 방장이 됐어요. 게임은 계속돼요!':'방장이 나가서 내가 방장이 됐어요.')}
   /* 방장이 스스로 나갈 때: 다음 방장에게 게임을 통째로 넘겨요 */
-  const next=()=>R.mode==='host'&&R.s?heir():-1,hand=()=>{const i=next();if(i<0)return false;send(conns.get(R.ids[i]),{t:'heir',f:JSON.parse(JSON.stringify({s:R.s,ids:R.ids,who:R.who}))});return true};
-  function stop(){probe=null;lim=null;my_={};bk={k:null,id:0,h:null,to:new Set(),t:0};Talk.stop();gen++;clearInterval(beat);clearTimeout(again);if(up)send(up,{t:'bye'});const p=peer;peer=null;up=null;conns.clear();if(p)setTimeout(()=>p.destroy(),R.mode==='host'?600:200)}
+  const next=()=>R.mode==='host'&&R.s?heir():-1,hand=()=>{const i=next();if(i<0)return false;send(conns.get(R.ids[i]),{t:'heir',f:JSON.parse(JSON.stringify({s:R.s,ids:R.ids,who:R.who,ban:[...R.ban]}))});return true};
+  function stop(){Knock.clear();probe=null;lim=null;my_={};bk={k:null,id:0,h:null,to:new Set(),t:0};Talk.stop();gen++;clearInterval(beat);clearTimeout(again);if(up)send(up,{t:'bye'});const p=peer;peer=null;up=null;conns.clear();if(p)setTimeout(()=>p.destroy(),R.mode==='host'?600:200)}
   addEventListener('online',()=>{renew();probe?.()});addEventListener('pageshow',e=>{if(e.persisted){renew();probe?.()}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}const z=Date.now()-hid;if(R.mode==='guest'&&z>3000)probe?.();if(R.mode==='host'&&z>6000)renew();
     if(!document.hidden)for(const c of conns.values())c.seen=Date.now()});
@@ -3956,7 +3966,7 @@ $('lopt').onclick=e=>{const b=e.target.closest('[data-o]');if(b&&R.mode==='host'
 $('bLRule').onclick=()=>rules(R.cur.game);$('bPRule').onclick=()=>rules(R.cur.game);
 $('bAddBot').onclick=()=>{const s=R.s;if(s.players.length>=Tm.cap(s))return;const n=BOTS.find(b=>!s.players.some(p=>p.name===b))||'컴퓨터';s.players.push({name:n,bot:true,on:true});R.ids.push('bot'+Math.random());R.push()};
 $('bStart').onclick=()=>R.s&&R.s.phase==='lobby'&&R.start();
-const link=()=>/^https?:$/.test(location.protocol)?location.href.split('#')[0]+'#room-'+R.code:'';
+const link=()=>/^https?:$/.test(location.protocol)?location.href.split('#')[0]+'#room-'+R.code+(R.cur?.rid?'-'+R.cur.rid:''):'';
 $('bCopy').onclick=async()=>{const u=link(),t=`보드게임 한 판 해요! 방 코드 ${R.code}`;try{if(navigator.share&&u)await navigator.share({text:t,url:u});else{await navigator.clipboard.writeText(t+' '+u);toast('초대 문구를 복사했어요')}}catch(e){if(e.name!=='AbortError')toast('코드를 직접 알려주세요: '+R.code)}};
 const local=(k,o,bots)=>{const s={game:k,opt:optOf(k,o),phase:'lobby',v:0,players:[{name:name(),on:true},...bots.map(b=>({name:b,bot:true,on:true}))],g:null};if(o._t&&bots.length){Tm.set(s,1);s.tm.w=o._w?'relay':'each'}store.del('save2');Object.assign(R,{mode:'solo',me:0,ids:[uid,...bots.map((_,i)=>'bot'+i)],s,tk:null});(k==='yacht'?Tray.ready:Promise.resolve()).then(()=>{if(R.s===s)R.start()})};
 const noP2P=()=>ask('<h2>여기선 컴퓨터랑만 돼요</h2><p>이 미리보기 화면은 기기끼리 직접 연결하는 기능(P2P)을 막아둬요.</p><p>함께 받은 index.html 파일을 GitHub Pages 같은 무료 웹 주소에 올리면 방 만들기와 입장이 바로 돼요.</p>',[['알겠어요',1,1]]);
@@ -3964,16 +3974,17 @@ const busyUI=(b,t)=>{const o=b.textContent;b.disabled=true;b.textContent=t;retur
 async function openRoom(save,k,o){toast('방을 여는 중이에요');const done=busyUI(save?$('bResume'):$('bJoin'),'방 여는 중');const keep=/^\d{4}$/.test(save?.code||''),code=keep?save.code:newCode();
   const s=save?save.s:{game:k,opt:optOf(k,o),phase:'lobby',v:0,players:[{name:name(),on:true}],g:null};if(!save&&o?._t){Tm.set(s,1);s.tm.w=o._w?'relay':'each'}
   if(save){s.how=0;if(s.phase==='lobby'){R.past=save.ids.slice(1);save.ids=save.ids.filter((_,i)=>!i||s.players[i].bot);s.players=s.players.filter((p,i)=>!i||p.bot)}else{Tm.pp(s).forEach((p,i)=>{if(i!==(save.who|0)&&!p.bot){p.on=false;R.gone[i]=Date.now()}});GAMES[s.game].resume?.(s.g)}}
-  try{await Net.load();Object.assign(R,{mode:'host',me:0,who:save?save.who|0:0,ids:save?save.ids:[uid],code,s,tk:null});await Net.host(code,!keep);R.push()}catch(e){if(e.type==='taken'){/* 내 방 번호를 쓰는 중: 친구가 이어받았으면 들어가고, 남의 방이면 새 번호로 */R.leave(true);try{await Net.join(code,name()==='나'?'게스트':name(),{back:1});store.del('save2');return}catch(x){console.warn(x.message);if(save.t2){toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.');return}toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...save,code:'',t2:1})}}console.error(e);R.leave(true);toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.')}finally{done()}}
-async function joinRoom(pre){if(!canP2P())return noP2P();const v=await ask(`<h2>코드로 입장</h2><label for="jc">방장이 알려준 숫자 4자리</label><input id="jc" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(pre||'')}" style="font-size:36px;letter-spacing:.3em;text-align:center">`,[['취소',null],['입장하기',true,1]]);if(!v)return;
-  const code=v.replace(/\D/g,'');if(code.length!==4)return toast('코드는 숫자 4자리예요');const done=busyUI($('bJoin'),'들어가는 중');try{await Net.load();await Net.join(code,name()==='나'?'게스트':name())}catch(e){console.error(e);toast(e.message)}finally{done()}}
+  s.rid=ridOf(s.rid)||newRid();
+  try{await Net.load();Object.assign(R,{mode:'host',me:0,who:save?save.who|0:0,ids:save?save.ids:[uid],code,s,tk:null});await Net.host(code,!keep);R.push()}catch(e){if(e.type==='taken'){/* 내 방 번호를 쓰는 중: 친구가 이어받았으면 들어가고, 남의 방이면 새 번호로 */R.leave(true);try{await Net.join(code,name()==='나'?'게스트':name(),{back:1,rid:s.rid});store.del('save2');return}catch(x){console.warn(x.message);if(save.t2){toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.');return}toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...save,code:'',t2:1})}}console.error(e);R.leave(true);toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.')}finally{done()}}
+async function joinRoom(pre,rid){if(!canP2P())return noP2P();const v=await ask(`<h2>코드로 입장</h2><label for="jc">방장이 알려준 숫자 4자리</label><input id="jc" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(pre||'')}" style="font-size:36px;letter-spacing:.3em;text-align:center">`,[['취소',null],['입장하기',true,1]]);if(!v)return;
+  const code=v.replace(/\D/g,'');if(code.length!==4)return toast('코드는 숫자 4자리예요');const done=busyUI($('bJoin'),'들어가는 중');try{await Net.load();await Net.join(code,name()==='나'?'게스트':name(),{rid:code===pre?rid:''})}catch(e){console.warn(e);toast(e.message)}finally{done()}}
 $('bJoin').onclick=()=>joinRoom();
 $('bResume').onclick=()=>{const v=store.get('save2');if(!v)return;if(v.mode==='host')return openRoom(v);Object.assign(R,{mode:'solo',me:0,ids:v.ids,s:v.s,tk:null});Tray.ready.then(()=>{GAMES[v.s.game].resume?.(v.s.g);R.push()})};
 $('bLeave').onclick=()=>R.quit();
 $('bQuit').onclick=()=>R.quit();
 const sl=()=>{$('bSnd').innerHTML=`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${snd?'<path d="M16.5 9q2 3 0 6M19 6.5q4 5.5 0 11"/>':'<path d="M17 9l5 6m0-6l-5 6"/>'}</svg>`;$('bSnd').setAttribute('aria-label','소리');$('bSnd').setAttribute('aria-pressed',snd)};$('bSnd').onclick=()=>{snd=!snd;store.set('snd',snd);sl()};sl();
 GAMES.yacht.bind();home();Hero.start();
-const hm=/^#room-(\d{4})$/.exec(location.hash);if(hm&&!(store.get('last')?.code===hm[1]&&Date.now()-store.get('last').t<3e5)&&!(store.get('hl')&&Date.now()-store.get('hl')<3e5))joinRoom(hm[1]);
+const hm=/^#room-(\d{4})(?:-([a-z0-9]{10}))?$/.exec(location.hash);if(hm&&!(store.get('last')?.code===hm[1]&&(!hm[2]||store.get('last').rid===hm[2])&&Date.now()-store.get('last').t<3e5)&&!(store.get('hl')&&Date.now()-store.get('hl')<3e5))joinRoom(hm[1],hm[2]);
 
 /* ───────── 흔들어서 던지기 ─────────
    게임의 shake()가 지금 던질 수 있으면 함수를, 아니면 null을 돌려줘요. 흔들다가 멈추는 순간 던져요. */
@@ -3995,6 +4006,20 @@ const Shake=(()=>{let on=false,seen=false,H=[],pk=0,act=false,t0=0,lt=0,ck=0,coo
   /* 전에 켜 뒀으면 다시 켜요. 아이폰은 화면을 한 번 눌러야 허용을 물을 수 있어요 */
   if(has&&store.get('shake')){if(DeviceMotionEvent.requestPermission)addEventListener('click',()=>set(1,true),{once:true});else set(1,true)}
   return{mo}})();
+/* ───────── 들어와도 될까요? ─────────
+   코드만 치고 온 처음 보는 사람은 방장이 허락해야 들어와요. 초대 링크로 온 사람과 이 방에 있던 사람은 바로 들어와요 */
+const Knock={q:[],el:null,nope:new Map(),
+  /* 못 물어보면 이유를 돌려줘요 */
+  add(c,id,who,seat,cb){const t=this.nope.get(id);if(t&&Date.now()-t<30000)return'방장이 거절했어요. 조금 있다가 다시 해주세요.';this.q=this.q.filter(k=>k.id!==id);if(this.q.length>=5)return'지금 들어오려는 사람이 많아요. 조금 있다가 다시 해주세요.';this.q.push({c,id,who,seat,cb,t:Date.now()});if(this.q.length===1)tune([660,880]);this.draw();return''},
+  del(c){const n=this.q.length;this.q=this.q.filter(k=>k.c!==c);if(n!==this.q.length)this.draw()},
+  clear(){this.q=[];this.nope.clear();this.draw()},
+  end(k,v){if(!this.q.includes(k))return;this.q=this.q.filter(x=>x!==k);if(v===false)this.nope.set(k.id,Date.now());this.draw();k.cb(v)},
+  draw(){const k=this.q[0];if(!k){this.el?.remove();this.el=null;return}if(this.el?.k===k&&this.el.n===this.q.length)return;this.el?.remove();const e=this.el=document.createElement('div');e.id='knock';e.k=k;e.n=this.q.length;e.setAttribute('role','alert');
+    e.innerHTML=`<p><b>${esc(k.who)}</b>님이 ${k.seat?'끊긴 자리로 ':''}들어오려고 해요${e.n>1?` <small>외 ${e.n-1}명</small>`:''}</p><div><button data-v="0">거절</button><button data-v="1" class="go">들어오기</button></div>`;
+    e.onclick=x=>{x.stopPropagation();const b=x.target.closest('[data-v]');if(b)this.end(k,b.dataset.v==='1')};this.put()},
+  /* 창이 떠 있으면 그 안에 넣어야 눌려요 */
+  put(){const e=this.el;if(!e)return;const p=dlg.open&&getComputedStyle(dlg).transform==='none'?dlg:document.body;if(e.parentNode!==p)p.append(e)}};
+setInterval(()=>{if(!Knock.q.length)return;for(const k of Knock.q.slice())if(!k.c.open)Knock.del(k.c);else if(Date.now()-k.t>60000)Knock.end(k,null);Knock.put()},300);
 /* ───────── 채팅·음성 ─────────
    글: 손님 → 방장 → 모두. 방장이 보낸 사람을 정해서 다른 사람인 척할 수 없어요.
    음성: 켠 사람끼리 직접 연결해요. 방장은 누가 켰는지만 알려줘요. */
@@ -4080,8 +4105,8 @@ const Talk=(()=>{const MAX=80,QK=['ㅋㅋㅋㅋ','나이스!','헐','빨리요~'
   addEventListener('beforeunload',e=>{if(multi()&&!Fresh.on){e.preventDefault();e.returnValue=''}});
   /* 그래도 튕겼으면 첫 화면에서 한 번에 돌아가기 */
   const b=$('bBack'),show=()=>{const v=store.get('last'),ok=v&&/^\d{4}$/.test(v.code)&&Date.now()-v.t<108e5&&canP2P();b.hidden=!ok;if(ok)b.textContent=`방 ${v.code}로 돌아가기`};
-  b.onclick=async()=>{const v=store.get('last');if(!v)return;const done=busyUI(b,'들어가는 중');try{await Net.load();await Net.join(v.code,name()==='나'?'게스트':name())}catch(e){console.warn(e);toast(e.message);if(/못 찾|시작|가득|내보/.test(e.message))store.del('last')}finally{done();show()}};
-  let w='';setInterval(()=>{const k=R.mode+R.code+(Date.now()/6e4|0);if(k===w)return;w=k;if(R.mode==='guest')store.set('last',{code:R.code,t:Date.now()});if(R.mode==='host')store.set('hl',Date.now());if(!R.mode)show()},700);show();
+  b.onclick=async()=>{const v=store.get('last');if(!v)return;const done=busyUI(b,'들어가는 중');try{await Net.load();await Net.join(v.code,name()==='나'?'게스트':name(),{rid:v.rid})}catch(e){console.warn(e);toast(e.message);if(/못 찾|시작|가득|내보|닫혔|거절/.test(e.message))store.del('last')}finally{done();show()}};
+  let w='';setInterval(()=>{const k=R.mode+R.code+(Date.now()/6e4|0);if(k===w)return;w=k;if(R.mode==='guest')store.set('last',{code:R.code,t:Date.now(),rid:R.cur?.rid});if(R.mode==='host')store.set('hl',Date.now());if(!R.mode)show()},700);show();
   /* 아이폰은 잠깐 다른 앱에 다녀오면 페이지를 새로 불러와요. 방금까지 있던 방이면 저절로 돌아가요 */
   setTimeout(()=>{if(R.mode||dlg.open||!canP2P()||/^#room-/.test(location.hash)&&!store.get('last')&&!store.get('hl'))return;const v=store.get('last'),h=store.get('hl');if(h&&Date.now()-h<3e5&&store.get('save2')?.mode==='host')$('bResume').click();else if(v&&Date.now()-v.t<3e5&&!b.hidden)b.click()},400)})();
 
@@ -4095,7 +4120,7 @@ const Talk=(()=>{const MAX=80,QK=['ㅋㅋㅋㅋ','나이스!','헐','빨리요~'
 
 /* ───────── 새 버전 확인 ─────────
    GitHub Pages는 파일을 10분쯤 저장해 두고 보여줘요. 옛날 화면으로 친구와 버전이 갈리면 저절로 새로 받아요 */
-const Fresh={on:0,async go(code){if(this.on)return;const k=store.get('fr');if(k&&Date.now()-k<9e4){R.leave();return toast('새 버전이 퍼지는 중이에요. 10분쯤 뒤에 새로고침해 주세요.')}this.on=1;store.set('fr',Date.now());toast('게임이 새로 바뀌어서 다시 불러와요');const c=code;R.leave(true);if(c)store.set('last',{code:c,t:Date.now()});
+const Fresh={on:0,async go(code,rid){if(this.on)return;const k=store.get('fr');if(k&&Date.now()-k<9e4){R.leave();return toast('새 버전이 퍼지는 중이에요. 10분쯤 뒤에 새로고침해 주세요.')}this.on=1;store.set('fr',Date.now());toast('게임이 새로 바뀌어서 다시 불러와요');const c=code;R.leave(true);if(c)store.set('last',{code:c,t:Date.now(),rid});
     try{await fetch(location.pathname,{cache:'reload'})}catch(e){console.warn('새로 받기 실패',e)}location.reload()},
   /* 첫 화면에서만 파일 앞부분을 살짝 받아 버전을 봐요 */
   async look(){if(!canP2P()||!/^https:/.test(location.protocol)||document.hidden||R.mode||dlg.open)return;try{const r=await fetch(location.pathname,{cache:'no-store',headers:{Range:'bytes=0-299'}});if(r.status!==206)return r.body?.cancel();const v=+(/<!--v(\d+)-->/.exec(await r.text())||[])[1];if(v>VER&&!R.mode&&!dlg.open&&await ask('<h2>새 버전이 나왔어요</h2><p>새로고침하면 바로 바뀌어요.</p>',[['나중에',0],['새로고침',1,1]]))this.go()}catch(e){console.info('버전 확인 건너뜀',e.message)}}};
