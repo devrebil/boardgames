@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v61-->
+<html lang="ko"><!--v62-->
 <head>
 <meta charset="utf-8">
 <title>BOARD GAMES</title>
@@ -375,7 +375,7 @@ dialog .x.fv{left:10px;right:auto;font-size:26px;color:#d99a00}
 
 /* 당구 */
 #play.cqp{padding-bottom:0;gap:8px}#play.cqp #stage{width:100%;max-width:none}#cqw{position:relative;border-radius:18px;overflow:hidden;background:#120b08;touch-action:none;user-select:none;-webkit-user-select:none}#cq2,#cq3{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#cq2[hidden],#cq3[hidden]{display:none}
-#cqm{position:absolute;left:8px;right:8px;top:44px;margin:0;pointer-events:none;color:#fff;font-size:14px;text-shadow:0 1px 3px #000,0 0 6px #000;z-index:2}#cqw[data-v=t] #cqm,#cqw[data-v="2"] #cqm{top:36px;font-size:13px}
+#cqm{position:absolute;left:8px;right:8px;top:44px;margin:0;pointer-events:none;color:#fff;font-size:14px;text-shadow:0 1px 3px #000,0 0 6px #000;z-index:2}#cqw[data-v=t] #cqm,#cqw[data-v="2"] #cqm{top:44px;font-size:13px}
 #cqv{position:absolute;top:6px;left:50%;transform:translateX(-50%);display:flex;background:#06292dd0;border-radius:99px;padding:2px;z-index:3}#cqv button{min-height:30px;padding:2px 13px;font-size:13px;background:none;color:#fff;border-radius:99px;box-shadow:none;white-space:nowrap}#cqv [aria-pressed=true]{background:var(--sun);color:var(--ink)}
 #cqa{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;display:flex;gap:8px;z-index:4;max-width:calc(100% - 20px)}#cqa button{min-height:46px;font-size:15px;white-space:nowrap;padding:6px 14px}#cqa [aria-pressed=true]{background:var(--sun)}
 #cqs{position:absolute;left:10px;bottom:12px;width:62px;height:62px;min-height:0;padding:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e9e2d0 70%,#b9b09a);z-index:3;border:3px solid #06292d}#cqs i{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#d3271f}
@@ -5584,7 +5584,7 @@ GAMES.cue={name:'당구',line:'3구, 4구, 포켓볼을 3D와 2D로 쳐요',max:
     if(a.k==='chalk'){if(!Number.isInteger(p)||p<0||p>=g.n)return false;const v=Math.max(0,Math.min(1,+a.v||0));if(v<=g.ck[p])return false;g.ck[p]=Math.round(v*100)/100;return true}
     if(p!==g.turn)return false;
     if(g.ph==='ask'){if(a.n!=null&&a.n!==g.tn)return false;const A=g.ask,v=a.k==='skip'?0:a.v;if(a.k!=='ask'&&a.k!=='skip'||!(v===0||v===1))return false;g.tn++;g.ask=null;g.ph='aim';if(A.t==='break'){if(v===1)this.set(g,p)}else if(A.t==='push'&&v===1)g.turn=A.q;g.log=null;return true}
-    if(a.k==='skip'){g.tn++;g.log={p,n:g.tn,r:'time'};if(g.md<5){g.in_[p]++;return this.miss(g,p)}g.fl[p]++;g.hd=g.br?1:2;g.br=0;g.po=0;if(this.three(g,p))return true;this.nx(g);return true}
+    if(a.k==='skip'){g.tn++;g.log={p,n:g.tn,r:'time'};if(g.md<5){this.inn(g,p);return this.miss(g,p)}g.fl[p]++;g.hd=g.md===8&&g.br?1:2;g.br=0;g.po=0;if(this.three(g,p))return true;this.nx(g);return true}
     if(a.k!=='shot'||a.n!=null&&a.n!==g.tn/* 늦게 온 지난 행동 */)return false;const T=CuP.T[g.md],q=CuP.q5,c=CuR.cue(g);let dx=+a.x,dy=+a.y,v=+a.v,sa=+a.a,sb=+a.b;const l=Math.sqrt(dx*dx+dy*dy);if(![dx,dy,v,sa,sb].every(Number.isFinite)||l<.5||l>2||v<=0)return false;v=Math.min(1,v);let r=Math.sqrt(sa*sa+sb*sb);if(r>.6){sa*=.6/r;sb*=.6/r;r=.6}
     if(g.hd){const h=a.h;if(Array.isArray(h)){const x=q(+h[0]),y=q(+h[1]);if(!Number.isFinite(x)||!Number.isFinite(y)||!CuP.free(g.md,g.b,x,y,0)||g.hd===1&&x>-T.L/4+1e-4)return false;g.b[0]=[x,y]}else if(!g.b[0])return false}
     dx/=l;dy/=l;const V=.12+T.V*Math.pow(v,1.55),pre=g.b.map(b=>b?b.slice():0),log={p,k:c,P0:pre,h:g.hd?g.b[0].slice():null,v0:v};let mis=0;
@@ -5593,13 +5593,15 @@ GAMES.cue={name:'당구',line:'3구, 4구, 포켓볼을 3D와 2D로 쳐요',max:
     Object.assign(log,{x:Math.round(dx*1e6)/1e6,y:Math.round(dy*1e6)/1e6,v:Math.round(W*1e4)/1e4,a:Math.round(sa*1e3)/1e3,b:Math.round(sb*1e3)/1e3,mis});
     const w=CuP.run(CuP.hit(CuP.mk(g.md,g.b),c,log.x,log.y,log.v,log.a,log.b));g.b=w.b.map(o=>o.a?[q(o.x),q(o.y)]:0);g.tn++;g.log=log;log.n=g.tn;log.ms=Math.round(w.t*1000);log.i=w.ev.filter(e=>e[1]===3).map(e=>[e[2],e[3]]);if(g.md<5)this.cj(g,p,w);else this.pj(g,p,w,a,pre);return true},
   /* 3구·4구 */
-  cj(g,p,w){const L=g.log,E=CuR.carom(w.ev,g.cb,g.md),done=g.md===4&&g.sc[p]>=g.tg;L.cs=E.cs;g.in_[p]+=g.run?0:1;const op=g.br;g.br=0;let ok;
+  cj(g,p,w){const L=g.log,E=CuR.carom(w.ev,g.cb,g.md),done=g.md===4&&g.sc[p]>=g.tg;L.cs=E.cs;this.inn(g,p);const op=g.br;g.br=0;let ok;
     if(g.md===3)ok=E.hit===2&&E.cs>=3&&!(op&&E.first!==2);else{const first=op?E.first===3:true;ok=E.hit===2&&!E.opp&&first&&(!done||E.cs>=3)}
     if(op&&g.md===3&&E.first!==2||op&&g.md===4&&E.first!==3)L.r='open';else if(g.md===4&&(E.opp||!E.hit)){L.r=E.opp?'opp':'none';if(!done&&g.sc[p])g.sc[p]--}else L.r=ok?'ok':E.hit===2?done||g.md===3?'cush':'miss':'miss';
     if(!ok)return this.miss(g,p);if(done){g.sc[p]++;L.r='fin';return this.end(g,p)}g.sc[p]++;g.run++;g.hi[p]=Math.max(g.hi[p],g.run);if(g.md===4){if(g.sc[p]>=g.tg){if(!g.fi)return this.end(g,p);L.r='last'}this.part(g);return}
     if(g.sc[p]>=g.tg){L.r='tg';if(g.ex<0)g.ex=g.f;return this.eq(g,p)}this.part(g)},
   /* 3구 공평하게: 먼저 끝낸 사람보다 덜 친 사람은 처음 배치에서 한 번 더 */
   eq(g,p){const m=Math.max(...g.in_);for(let i=1;i<g.n;i++){const q=(p+i)%g.n;if(g.in_[q]<m){g.turn=q;g.run=0;g.cb=1-g.cb;g.b=CuR.open(3,g.cb);g.br=1;g.log.eq=1;return true}}const b=Math.max(...g.sc);g.w=g.sc.filter(x=>x===b).length>1?-1:g.sc.indexOf(b);g.ph='done';return true},
+  /* 이닝 세기: 치거나 시간이 지났을 때, 이 차례의 첫 샷이면 한 이닝. 이어서 치는 중이면 이미 셌어요 */
+  inn(g,p){if(!g.run)g.in_[p]++},
   miss(g,p){if(g.md===3&&g.ex>=0)return this.eq(g,p);this.nx(g);this.part(g);return true},
   /* 포켓볼 */
   three(g,p){if(g.md!==9||g.n<2||g.fl[p]<3)return false;const q=(p+1)%g.n;this.rack(g,q,'three');return true},
@@ -5678,8 +5680,8 @@ const Cu3=(()=>{let ren,sc,cam,cv,md,T_,BM=[],shd,stick,gl,ring,call,hold,cur=nu
     /* 화면 자리 → 표 자리 */pick(X,Y){const v=new THREE.Vector2(X/cv.clientWidth*2-1,1-Y/cv.clientHeight*2),r=new THREE.Raycaster;r.setFromCamera(v,cam);const o=r.ray.origin,d=r.ray.direction;if(d.y>=-.01)return null;const t=(.02-o.y)/d.y;return[o.x+d.x*t,-(o.z+d.z*t)]},
     get info(){return ren&&{calls:ren.info.render.calls,tri:ren.info.render.triangles,n:ren.info.render.frame,tex:ren.info.memory.textures,geo:ren.info.memory.geometries,q}}}})();
 /* ── 2D ── */
-const Cu2=(()=>{let bg=null,key='',spr={};const ball=(md,k,r)=>{const K=md+'.'+k+'.'+r;if(spr[K])return spr[K];const c=document.createElement('canvas'),s=Math.ceil(r*2+4);c.width=c.height=s;const x=c.getContext('2d'),m=s/2,col=CuB(md,k);x.save();x.beginPath();x.arc(m,m,r,0,7);x.clip();x.fillStyle=md>7&&k>8?'#fbf8ee':col;x.fillRect(0,0,s,s);if(md>7&&k>8){x.fillStyle=col;x.fillRect(0,m-r*.62,s,r*1.24)}if(md>7&&k){x.fillStyle='#fbf8ee';x.beginPath();x.arc(m,m,r*.6,0,7);x.fill();x.fillStyle='#17181b';x.font=`800 ${r*(k>9?.85:1.05)}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(k,m,m+r*.05)}x.restore();return spr[K]=c};
-  return{draw(cv,S){const d=Math.min(2,devicePixelRatio),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const x=cv.getContext('2d'),{P,md}=S,T=CuP.T[md],k=P.k,V=P.A.vert,X=(a,b)=>V?P.cx-b*k:P.cx+a*k,Y=(a,b)=>V?P.cy-a*k:P.cy-b*k,K=[w,h,d,md,k,V,P.cx,P.cy].join();if(K!==key){key=K;spr={};cv.width=Math.round(w*d);cv.height=Math.round(h*d);bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d');c.scale(d,d);const a=T.L/2,b=T.W/2,R=(o,f,r=0)=>{const[u,v]=V?[b+o,a+o]:[a+o,b+o];c.fillStyle=f;c.beginPath();c.roundRect(P.cx-u*k,P.cy-v*k,2*u*k,2*v*k,r*k);c.fill()},pg=(L,f)=>{c.fillStyle=f;c.beginPath();L.forEach(([p,q],i)=>c[i?'lineTo':'moveTo'](X(p,q),Y(p,q)));c.closePath();c.fill()};c.fillStyle='#120b08';c.fillRect(0,0,w,h);R(.16,'#3a1a0c',.05);R(.15,'#6b371d',.045);R(.05,'#0b3d36');R(md>7?.03:0,md>7?'#157a6e':'#1766a8');const rc=md>7?'#1f9484':'#2580c8';
+const Cu2=(()=>{let bg=null,key='',own=null,spr={};const ball=(md,k,r)=>{const K=md+'.'+k+'.'+r;if(spr[K])return spr[K];const c=document.createElement('canvas'),s=Math.ceil(r*2+4);c.width=c.height=s;const x=c.getContext('2d'),m=s/2,col=CuB(md,k);x.save();x.beginPath();x.arc(m,m,r,0,7);x.clip();x.fillStyle=md>7&&k>8?'#fbf8ee':col;x.fillRect(0,0,s,s);if(md>7&&k>8){x.fillStyle=col;x.fillRect(0,m-r*.62,s,r*1.24)}if(md>7&&k){x.fillStyle='#fbf8ee';x.beginPath();x.arc(m,m,r*.6,0,7);x.fill();x.fillStyle='#17181b';x.font=`800 ${r*(k>9?.85:1.05)}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(k,m,m+r*.05)}x.restore();return spr[K]=c};
+  return{draw(cv,S){const d=Math.min(2,devicePixelRatio),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const x=cv.getContext('2d'),{P,md}=S,T=CuP.T[md],k=P.k,V=P.A.vert,X=(a,b)=>V?P.cx-b*k:P.cx+a*k,Y=(a,b)=>V?P.cy-a*k:P.cy-b*k,K=[w,h,d,md,k,V,P.cx,P.cy].join();if(K!==key||own!==cv){/* 게임을 새로 열면 도화지도 새것이라, 크기를 다시 맞춰요 */key=K;own=cv;spr={};cv.width=Math.round(w*d);cv.height=Math.round(h*d);bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d');c.scale(d,d);const a=T.L/2,b=T.W/2,R=(o,f,r=0)=>{const[u,v]=V?[b+o,a+o]:[a+o,b+o];c.fillStyle=f;c.beginPath();c.roundRect(P.cx-u*k,P.cy-v*k,2*u*k,2*v*k,r*k);c.fill()},pg=(L,f)=>{c.fillStyle=f;c.beginPath();L.forEach(([p,q],i)=>c[i?'lineTo':'moveTo'](X(p,q),Y(p,q)));c.closePath();c.fill()};c.fillStyle='#120b08';c.fillRect(0,0,w,h);R(.16,'#3a1a0c',.05);R(.15,'#6b371d',.045);R(.05,'#0b3d36');R(md>7?.03:0,md>7?'#157a6e':'#1766a8');const rc=md>7?'#1f9484':'#2580c8';
         if(md>7){const e=.0875,s=.07;for(const u of[-1,1])for(const t of[-1,1])pg([[u*s,t*b],[u*(a-e),t*b],[u*(a-e+.04),t*(b+.045)],[u*(s-.011),t*(b+.045)]],rc);for(const u of[-1,1])pg([[u*a,-(b-e)],[u*a,b-e],[u*(a+.045),b-e+.04],[u*(a+.045),-(b-e+.04)]],rc);for(const[p,q]of T.pc){c.fillStyle='#050505';c.beginPath();c.arc(X(p,q),Y(p,q),.062*k,0,7);c.fill();c.strokeStyle='#22140c';c.lineWidth=.012*k;c.stroke()}}else{R(.05,rc);R(0,'#1766a8')}
         c.fillStyle='#fff3d0';for(let i=1;i<8;i++)if(md<5||i!==4)for(const t of[-1,1]){c.beginPath();c.arc(X(-a+T.L*i/8,t*(b+.1)),Y(-a+T.L*i/8,t*(b+.1)),.009*k,0,7);c.fill()}for(let i=1;i<4;i++)for(const t of[-1,1]){c.beginPath();c.arc(X(t*(a+.1),-b+T.W*i/4),Y(t*(a+.1),-b+T.W*i/4),.009*k,0,7);c.fill()}
         c.strokeStyle='#ffffff50';c.lineWidth=1;if(md>7){c.beginPath();c.moveTo(X(-T.L/4,-b),Y(-T.L/4,-b));c.lineTo(X(-T.L/4,b),Y(-T.L/4,b));c.stroke()}c.fillStyle='#ffffffa0';for(const u of md>7?[T.L/4]:[-T.L/4,0,T.L/4]){c.beginPath();c.arc(X(u,0),Y(u,0),2,0,7);c.fill()}}
@@ -5723,13 +5725,13 @@ Object.assign(GAMES.cue,{
   fv(){return Cu3.live?this.vw:'2'},
   vset(v){if(this.n3)v='2';this.vw=v;const W=$('cqw');if(!W)return;W.dataset.v=this.fv();$('cq3').hidden=!Cu3.live||v==='2';$('cq2').hidden=!$('cq3').hidden;$('cqv').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===this.fv());b.disabled=!Cu3.live&&b.dataset.v!=='2'&&!!this.n3});if(this.S){this.S.jump=true}this.lay()},
   /* 남은 화면을 꽉 채우고, 표가 들어갈 자리를 계산해요 */
-  lay(){const W=$('cqw'),g=R.cur?.g;if(!W||!g)return;const y=W.getBoundingClientRect().top+scrollY;W.style.height=Math.max(230,innerHeight-y-8)+'px';const w=W.clientWidth,h=W.clientHeight,T=CuP.T[g.md],vert=h>w*.95,L=vert?[4,60,54,82]:h<330?[84,66,28,40]:[20,66,56,80],aw=w-L[0]-L[1],ah=h-L[2]-L[3],k=Math.min(aw/((vert?T.W:T.L)+.31),ah/((vert?T.L:T.W)+.31));this.P={A:{vert},k,cx:L[0]+aw/2,cy:L[2]+ah/2};if(this.S){this.S.P=this.P;this.S.jump=true}Cu3.size();this.kick()},
+  lay(){const W=$('cqw'),g=R.cur?.g;if(!W||!g)return;const y=W.getBoundingClientRect().top+scrollY;W.style.height=Math.max(230,innerHeight-y-8)+'px';const w=W.clientWidth,h=W.clientHeight,T=CuP.T[g.md],vert=h>w*.95,L=vert?[4,60,66,82]:h<330?[84,66,28,40]:[20,66,56,80],aw=w-L[0]-L[1],ah=h-L[2]-L[3],k=Math.min(aw/((vert?T.W:T.L)+.31),ah/((vert?T.L:T.W)+.31));this.P={A:{vert},k,cx:L[0]+aw/2,cy:L[2]+ah/2};if(this.S){this.S.P=this.P;this.S.jump=true}Cu3.size();this.kick()},
   inv(X,Y){const P=this.P;return P.A.vert?[(P.cy-Y)/P.k,(P.cx-X)/P.k]:[(X-P.cx)/P.k,(P.cy-Y)/P.k]},
   set_(b){const o=this.S?.B;this.S.B=b.map((p,i)=>({x:p?p[0]:0,y:p?p[1]:0,a:p?1:0,f:0,/* 번호가 위를 보게 */q:o?.[i]?.a&&!R.cur.g.br?o[i].q:[-.5,-.5,-.5,.5],r:o?.[i]?.r||0}))},
   turn_(a){const S=this.S,c=Math.cos(a),s=Math.sin(a),x=S.dx*c-S.dy*s,y=S.dy*c+S.dx*s,l=Math.hypot(x,y);S.dx=x/l;S.dy=y/l;this.aim()},
   place([x,y]){const S=this.S,g=R.cur.g,T=CuP.T[g.md],m=T.R;x=Math.max(-T.L/2+m,Math.min(g.hd===1?-T.L/4-.0002:T.L/2-m,x));y=Math.max(-T.W/2+m,Math.min(T.W/2-m,y));if(!CuP.free(g.md,g.b,x,y,0))return;S.at=[x,y];Object.assign(S.B[0],{x,y,a:1});this.aim()},
   /* 도움선과 부를 구멍 */
-  aim(){const S=this.S,g=R.cur?.g;if(!S?.aim||!g)return;const c=CuR.cue(g),P=S.B.map(o=>o.a?[o.x,o.y]:0),T=CuP.T[g.md],G=CuP.ray(g.md,P,c,S.dx,S.dy);S.ray=g.gl||1?G:null;let auto=-1;if(G.j>=0){const len=g.gl===2?.55:.16,p=P[G.j];G.o=g.gl?[p[0],p[1],p[0]+G.nx*len*(.35+.65*G.c),p[1]+G.ny*len*(.35+.65*G.c)]:null;/* 내 공이 갈라져 나갈 쪽 */const tx=S.dx-G.nx*G.c,ty=S.dy-G.ny*G.c,l=Math.hypot(tx,ty);if(g.gl===2&&l>.02)G.c2=[G.x,G.y,G.x+tx/l*.22*l,G.y+ty/l*.22*l];if(g.md===8){let m=-2;T.pc.forEach((q,i)=>{const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||1,v=(dx*G.nx+dy*G.ny)/d;if(v>m){m=v;auto=i}})}}else if(g.gl===2){const X=G.w?-S.dx:S.dx,Y=G.w?S.dy:-S.dy;G.c2=[G.x,G.y,G.x+X*.3,G.y+Y*.3]}if(!g.gl){S.ray={x:P[c][0]+S.dx*Math.min(.3,G.j>=0?Math.hypot(G.x-P[c][0],G.y-P[c][1]):.3),y:0,j:-1};S.ray.y=P[c][1]+S.dy*(S.ray.x-P[c][0])/(S.dx||1e-9);if(Math.abs(S.dx)<1e-6)S.ray=null}S.call=g.md===8&&!g.br?this.man>=0?this.man:auto:-1;this.kick()},
+  aim(){const S=this.S,g=R.cur?.g;if(!S?.aim||!g)return;const c=CuR.cue(g),P=S.B.map(o=>o.a?[o.x,o.y]:0),T=CuP.T[g.md],G=CuP.ray(g.md,P,c,S.dx,S.dy);S.ray=g.gl?G:null;/* 도움선이 없어도 G는 부를 구멍을 고를 때 써요 */let auto=-1;if(G.j>=0){const len=g.gl===2?.55:.16,p=P[G.j];G.o=g.gl?[p[0],p[1],p[0]+G.nx*len*(.35+.65*G.c),p[1]+G.ny*len*(.35+.65*G.c)]:null;/* 내 공이 갈라져 나갈 쪽 */const tx=S.dx-G.nx*G.c,ty=S.dy-G.ny*G.c,l=Math.hypot(tx,ty);if(g.gl===2&&l>.02)G.c2=[G.x,G.y,G.x+tx/l*.22*l,G.y+ty/l*.22*l];if(g.md===8){let m=-2;T.pc.forEach((q,i)=>{const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||1,v=(dx*G.nx+dy*G.ny)/d;if(v>m){m=v;auto=i}})}}else if(g.gl===2){const X=G.w?-S.dx:S.dx,Y=G.w?S.dy:-S.dy;G.c2=[G.x,G.y,G.x+X*.3,G.y+Y*.3]}S.call=g.md===8&&!g.br?this.man>=0?this.man:auto:-1;this.kick()},
   pow(){const E=$('cqp');if(!E||!this.S)return;E.firstChild.style.height=this.S.pull*100+'%';E.classList.toggle('on',this.S.pull>0);E.setAttribute('aria-valuenow',Math.round(this.S.pull*100))},
   dot(){const S=this.S,g=R.cur?.g;if(!S||!g||!$('cqs'))return;const p=v=>50+v*50+'%',s=(g.ch?CuR.safe(this.ck):.58)*100,E=$('cqd');for(const i of[$('cqs').firstChild,E.lastChild]){i.style.left=p(S.sa);i.style.top=p(-S.sb)}E.firstChild.style.width=E.firstChild.style.height=Math.min(120,s)+'%';E.classList.toggle('bad',Math.hypot(S.sa,S.sb)*100>s);const K=$('cqk');K.hidden=!g.ch;K.lastChild.style.width=this.ck*100+'%';K.classList.toggle('low',this.ck<.45);K.setAttribute('aria-label',`초크 칠하기, 지금 ${Math.round(this.ck*100)}퍼센트. 누르고 있으면 칠해져요`)},
   side(){const s=R.cur,g=s?.g,A=$('cqa');if(!g||!A)return;const my=this.my();A.innerHTML=!my?'':g.ph==='ask'?g.ask.t==='break'?'<button class="go" data-a="0">이대로 칠게요</button><button data-a="1">내가 다시 초구</button>':'<button class="go" data-a="0">내가 칠게요</button><button data-a="1">상대가 치게 하기</button>':g.po?`<button data-a="pu" aria-pressed="${!!this.pu}">푸시 아웃 ${this.pu?'켬':''}</button>`:''},
@@ -5825,8 +5827,8 @@ GAMES.bowl={name:'볼링',line:'공을 휘어 굴려서 핀 열 개를 쓰러뜨
   act(g,p,a){if(g.ph==='done'||p!==g.turn||a.k!=='roll'||a.n!=null&&a.n!==g.tn/* 늦게 온 지난 행동 */)return false;const q=(v,m)=>Math.round(Math.max(-m,Math.min(m,v))*1e5)/1e5;let x=+a.x,d=+a.d,v=+a.v,s=+a.s;if(![x,d,v,s].every(Number.isFinite))return false;x=q(x,.47);d=q(d,.075);v=Math.round(Math.max(4,Math.min(11,v))*1e3)/1e3;s=q(s,1);
     const P0=g.P.map(b=>b?b.slice():0),w=BoP.run(BoP.mk(P0,{x,d,v,s})),L=g.log={p,n:++g.tn,x,d,v,s,P0,ms:Math.round(w.t*1000),r:'',k:0,fl:0,e:0};let P=w.P.map(b=>BoP.up(b)?[Math.round(b.x*1e5)/1e5,Math.round(b.y*1e5)/1e5]:0),k=P0.filter(Boolean).length-P.filter(Boolean).length;
     if(g.fo&&a.f){L.fl=1;k=0}L.k=k;const f=g.fr,F=g.R[p][f],last=f===g.fs-1,fresh=P0.every(Boolean);if(L.fl)(g.F[p][f]=g.F[p][f]||[]).push(F.length);F.push(k);
-    L.P1=P;const all=!P.some(Boolean),end=BoR.end(F,last,g.sm);L.r=L.fl?'foul':all?fresh&&!(F.length===2&&F[0]===0&&!(last&&F[0]===10))?'x':'sp':w.ev.some(e=>e[1]==='g')&&!k?'gut':k===0?'zero':fresh&&BoR.split(P)?'split':'';
-    if(L.r==='x'){let c=0;const A=[];g.R[p].forEach(Q=>BoR.marks(Q).forEach(m=>A.push(m)));for(let i=A.length-1;i>=0&&A[i]==='X';i--)c++;L.c=c}
+    L.P1=P;const all=!P.some(Boolean),end=BoR.end(F,last,g.sm);/* 안내도 점수표와 같은 글자로 */const mk=BoR.marks(F,g.F[p][f]).pop();L.r=mk==='F'?'foul':mk==='X'?'x':mk==='/'?'sp':w.ev.some(e=>e[1]==='g')&&!k?'gut':k===0?'zero':fresh&&BoR.split(P)?'split':'';
+    if(L.r==='x'){let c=0;const A=[];g.R[p].forEach((Q,i)=>BoR.marks(Q,g.F[p][i]).forEach(m=>A.push(m)));for(let i=A.length-1;i>=0&&A[i]==='X';i--)c++;L.c=c}
     if(end||all||L.fl)P=BoR.full();g.P=P;L.e=end?1:0;if(!end)return true;const nx=(p+1)%g.n;if(nx===g.f){if(last){g.ph='done';return true}g.fr++;g.R.forEach(r=>r.push([]))}g.turn=nx;return true},
   timeout:()=>({k:'roll',x:0,d:0,v:6.5,s:0}),
   /* ── 컴퓨터 ── 첫 공은 포켓으로 휘어 넣고, 남은 핀은 제일 많이 맞는 줄을 골라요 */
@@ -6720,7 +6722,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-const VER=61,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+const VER=62,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
@@ -6744,7 +6746,7 @@ const R={mode:null,s:null,cur:null,me:0,who:0,ids:[],gone:[],ban:new Set(),okd:n
   /* i번 사람에게 보여줄 상태: 숨긴 주사위 같은 비밀은 여기서 가려요 */
   pub(i){const s=this.s,G=GAMES[s.game];i=Tm.seat(s,i);return clone({...s,left:this.dl&&s.phase==='play'?Math.max(0,this.dl-gNow()):0,g:s.g&&G.view?G.view(s.g,i):s.g,...Pt.out(s)})},
   push(){Tm.fix(this.s);Tm.sync(this.s);Pt.fix(this.s);const s=this.s,G=GAMES[s.game],k=s.phase==='play'?G.tkey(s.g):null,t=s.opt.time;s.v++;if(s.phase!=='lobby')LP.note(s);if(!t||k==null){this.dl=0;this.tk=k}else if(k!==this.tk){this.tk=k;/* 공이 구르는 동안은 시간을 안 재요 */this.dl=gNow()+t*1000+1500+(G.lead?.(s.g)||0)}
-    if(this.mode==='host')Net.cast();if(!store.set('save2',Sv.wrap(Pt.keep({mode:this.mode,s,me:this.me,who:this.who,ids:this.ids,code:this.code}))))Sv.full(s);this.take(this.pub(this.who),Tm.seat(s,this.who))},
+    if(this.mode==='host')Net.cast();if(!Sv.now(Sv.wrap(Pt.keep({mode:this.mode,s,me:this.me,who:this.who,ids:this.ids,code:this.code}))))Sv.full(s);this.take(this.pub(this.who),Tm.seat(s,this.who))},
   take(s,me){Pz.set(s);Aw.note(s);Dg.st(s);s._me=me;s.until=s.left?gPerf()+s.left:0;this.q.push(s);this.drain()},
   async drain(){if(this.draining)return;this.draining=true;try{while(this.q.length){if(this.q.length>5)this.q.splice(0,this.q.length-1);const n=this.q.shift(),p=this.cur,G=GAMES[n.game];this.cur=n;if(n._me!=null)this.me=n._me;
       if(p&&p.g&&n.g&&p.phase==='play'&&p.game===n.game){if(G.moving(p.g,n.g)){this.busy=true;this.show(true)}try{await Promise.race([G.animate(p,n),new Promise(r=>this.bail=r)])}catch(e){console.error('연출 오류, 건너뛰고 계속해요',e)}this.busy=false;/* 연출 중에 나가고 바로 다른 게임을 켰으면 새 게임이 줄에 있어요 */if(!this.cur)continue}this.show(false);Pt.sync(n,p);if(n.phase==='end'&&p&&p.phase==='play'){St.add(n);this.end()}}}
@@ -6792,8 +6794,8 @@ const R={mode:null,s:null,cur:null,me:0,who:0,ids:[],gone:[],ban:new Set(),okd:n
     const t=m==='solo'?'진행한 내용은 저장돼서 이어할 수 있어요.':m==='guest'?lb?'같은 코드로 다시 들어올 수 있어요.':'내 차례는 컴퓨터가 대신 해요. 같은 코드로 다시 들어올 수 있어요.':i>=0?`내가 나가면 <b>${n}</b>님이 방장이 되고, ${lb?'방은 그대로 있어요.':'게임은 계속돼요.'}`:lb?'혼자 있어서 나가면 방이 닫혀요.':'나가면 방이 닫혀요. 이어하기로 다시 열 수 있어요.';
     const hp=m==='host'&&!lb,b=hp?[['계속하기',0,1,'하던 게임으로 돌아가요'],['다른 게임 고르기','l',0,'이 판을 그만두고 모두 대기실로 가요'],['방 나가기','x',0,i>=0?`내가 방장이라 ${Tm.pp(this.s)[i].name}님이 방장이 돼요`:'내가 방장이라 방이 닫혀요. 이어하기로 다시 열 수 있어요']]:[['계속 있기',0],['나가기','x',1]];const r=await ask(hp?'<h2>어떻게 할까요?</h2>':`<h2>${lb?'방에서 나갈까요?':'나갈까요?'}</h2><p>${t}</p>`,b);if(this.mode!==m)return;if(r==='l')this.toLobby();else if(r==='x')this.out(m!=='guest'&&!lb&&this.s?.phase!=='end')},
   /* 자리를 비운 사이 다른 사람이 방장이 됐으면 손님으로 돌아가요 */
-  async demote(){const c=this.code,v=store.get('save2'),rid=this.s?.rid;this.leave(true);toast('자리를 비운 사이 다른 친구가 방장이 됐어요. 다시 들어가는 중이에요');await nap(400);try{await Net.join(c,name()==='나'?'게스트':name(),{back:1,rid});store.del('save2')}catch(e){console.warn(e);/* 남의 방이 이 번호를 쓰는 중이면 하던 게임은 새 번호로 다시 열어요 */if(e.other&&v?.s){toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...v,code:'',t2:1})}toast(e.message)}},
-  leave(keep){if(!keep)store.del('save2');const bl=this.bail;this.bail=null;/* 치워진 장면을 기다리며 멈추지 않게 */if(bl)setTimeout(bl,700);store.del('last');store.del('hl');clearTimeout(this.at);Sig.off();Dg.end();Pz.off();Pt.off();Net.stop();this.unmount();Intro.open_=false;Intro.k=null;Object.assign(this,{mode:null,hk:null,s:null,cur:null,who:0,vn:0,ban:new Set(),okd:new Set(),past:[],ids:[],gone:[],q:[],busy:false,code:'',tk:null,dl:0});if(dlg.open)dlg.close();$('play').hidden=$('lobby').hidden=true;$('home').hidden=false;Tray.ok&&Tray.hide();home();scrollTo(0,0)}
+  async demote(){const c=this.code,v=Sv.cur(),rid=this.s?.rid;this.leave(true);toast('자리를 비운 사이 다른 친구가 방장이 됐어요. 다시 들어가는 중이에요');await nap(400);try{await Net.join(c,name()==='나'?'게스트':name(),{back:1,rid});Sv.drop()}catch(e){console.warn(e);/* 남의 방이 이 번호를 쓰는 중이면 하던 게임은 새 번호로 다시 열어요 */if(e.other&&v?.s){toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...v,code:'',t2:1})}toast(e.message)}},
+  leave(keep){if(!keep)Sv.drop();const bl=this.bail;this.bail=null;/* 치워진 장면을 기다리며 멈추지 않게 */if(bl)setTimeout(bl,700);store.del('last');store.del('hl');clearTimeout(this.at);Sig.off();Dg.end();Pz.off();Pt.off();Net.stop();this.unmount();Intro.open_=false;Intro.k=null;Object.assign(this,{mode:null,hk:null,s:null,cur:null,who:0,vn:0,ban:new Set(),okd:new Set(),past:[],ids:[],gone:[],q:[],busy:false,code:'',tk:null,dl:0});if(dlg.open)dlg.close();$('play').hidden=$('lobby').hidden=true;$('home').hidden=false;Tray.ok&&Tray.hide();home();scrollTo(0,0)}
 };
 let tock=-1;const clock=()=>{const s=R.cur,c=$('clock'),u=s&&s.phase==='play'&&s.until;c.hidden=!u;if(!u)return;const n=Math.max(0,Math.ceil((s.until-gPerf())/1000));c.textContent=Math.min(n,s.opt.time)+'초';c.classList.toggle('hot',n<=10);if(n<=5&&n!==tock&&n>0&&R.G().turn(s.g)===R.me)tune([880]);tock=n};setInterval(clock,250);
 $('chips').onclick=e=>{const b=e.target.closest('[data-p]'),G=R.cur&&R.G();if(!b)return;if(G.onChip){G.onChip(+b.dataset.p);R.show(R.busy)}else Board.show(+b.dataset.p)};
@@ -6990,7 +6992,7 @@ const Net=(()=>{
         /* 잘 열려 있던 방: 서버에 예전 내가 잠깐 남아 있는 것뿐이라, 간격을 늘려 가며 기다려요. 이어진 친구가 있으면 절대 방을 버리지 않아요 */
         if(e.type==='unavailable-id'&&live){const n=Date['now'](),on=[...conns.values()].some(c=>c.open&&n-(c.seen||0)<20000);if(!on&&ub>=3){gen++;R.demote();return}const w=[1500,3000,5000,8000,12000,15000][Math.min(5,ub++)];nb=n+w;setTimeout(()=>{if(my===gen)rejoin()},w+60);return}if(e.type==='unavailable-id'&&fresh===2){if(tries++<2){peer.destroy();return setTimeout(open,1500)}const E=new Error('used');E.type='used';return no(E)}if(e.type==='unavailable-id'&&fresh===3&&tries<2){/* 내가 정한 코드: 방금 닫은 내 방일 수 있어서 조금 기다려 봐요 */tries++;peer.destroy();return setTimeout(open,1800)}if(e.type==='unavailable-id'&&!live&&tries++<20){if(fresh===3)toast('내 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');/* 내가 자리를 비운 사이 친구가 방장을 이어받았으면 손님으로 들어가요 */if(!fresh&&tries>3&&!e.x){const E=new Error('taken');E.type='taken';no(E);return}/* 이미 쓰는 번호: 새 방은 바로 다른 번호로, 이어하는 방은 잠깐 기다려 본 뒤 바꿔요 */const sw=!!fresh;if(sw){R.code=code=newCode();if(!fresh){fresh=1;toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요')}}peer.destroy();setTimeout(open,sw?100:[1500,3000,5000][Math.min(2,tries-1)])}else if(['network','server-error','socket-error','socket-closed','browser-incompatible','unavailable-id'].includes(e.type))no(e)})};open();
       clearInterval(beat);let lb=Date['now']();beat=setInterval(()=>{const n=Date['now']();/* 방장 폰이 잠들었다 깼으면 다시 세기 */if(n-lb>9000){for(const c of conns.values())c.seen=n;renew(n-lb)}lb=n;
-      for(const[id,c]of conns){/* 3초마다 새 소식이 있었는지 세요. 손님은 4초마다 보내니 일곱 번이면 다섯 번쯤 놓친 거예요 */if((c.seen||0)>(c.lk||0))c.ms=0;else c.ms=(c.ms||0)+1;c.lk=n;const q=c.ms,i=R.ids.indexOf(id);if(q>40){c.close();if(conns.get(id)===c)drop(i)}else if(q>=7){if(q===7)Dg.log('끊김: 친구가 대답 없음',(i+1)+'번');away(i)}}
+      for(const[id,c]of conns){/* 3초마다 새 소식이 있었는지 세요. 손님은 4초마다 보내니 일곱 번이면 다섯 번쯤 놓친 거예요 */if((c.seen||0)>(c.lk||0))c.ms=0;else c.ms=(c.ms||0)+1;c.lk=n;const q=c.ms,i=R.ids.indexOf(id);if(q>40){c.close();if(conns.get(id)===c)drop(i)}else if(q>=7){if(q===7)Dg.log('끊김: 친구가 대답 없음',(i+1)+'번, '+why(c));away(i)}}
       if(R.s?.phase==='lobby')for(let i=R.s.players.length-1;i>0;i--){const P=R.s.players[i];if(!P.bot&&!P.on&&n-(P.off||0)>90000)drop(i,1)}
       /* 친구들 연결 상태를 모아서 알려줘요. 바뀌었거나 12초마다 */if(R.s&&!lim){const q=R.ids.map((id,i)=>{const P=Tm.pp(R.s)[i],c=conns.get(id);return!P||P.bot?null:i===R.who?[0,null]:!P.on||!c?[3,null]:[Sig.lvl(c.rt,c.ms>=3),c.rt??null]}),k=q.map(x=>x?x[0]:'-').join();if(k!==nk||++nc>3){nk=k;nc=0;Sig.set(q);for(const c of conns.values())if(!jam(c,65536))send(c,{t:'net',q})}}
       rejoin();care()},3000)})}
@@ -7080,7 +7082,7 @@ const Net=(()=>{
 /* ───────── 저장 지키기 ─────────
    게임 버전(VER)과 저장 모양 번호를 따로 봐요. 새 버전이 나와도 모양이 그대로면 이어할 수 있어요.
    F: 모든 게임에 공통인 모양. GAMES[게임].sf: 그 게임의 모양 번호(안 적으면 1), mig(g, 옛 번호): 옛 모양을 새 모양으로 바꾸기
-   save2 지금 하는 게임, saves 하다 만 다른 게임(최대 셋), old.번호 못 여는 저장 {id, no 마지막으로 열어 본 버전, at, seen, v 원본}.
+   sx 쪽지와 sv.번호 칸에 하던 게임과 하다 만 다른 게임(최대 셋), old.번호 못 여는 저장 {id, no 마지막으로 열어 본 버전, at, seen, v 원본}.
    못 여는 저장은 하나마다 따로 두고 원본을 절대 고치지 않아요. 다음 버전에서 열 수 있게 되면 저절로 돌아와요. saveOld는 v52까지 쓰던 자리로, 지우지 않아요 */
 const Sv={F:1,MAX:3,
   wrap:v=>({f:Sv.F,gf:GAMES[v.s.game].sf||1,ver:VER,t:Date['now'](),...v}),
@@ -7094,7 +7096,25 @@ const Sv={F:1,MAX:3,
     v.ver=VER;return''},
   /* 원본은 그대로 두고 복사본으로 열어 봐요. [결과, 새 모양으로 바꾼 것] */
   open_(v){try{const c=clone(v);return[this.chk(c),c]}catch(e){console.warn('저장을 못 읽었어요',e);return['bad',null]}},fit(v){return this.open_(v)[0]},
-  list(){const L=store.get('saves');return Array.isArray(L)?L:[]},
+  /* 저장은 하나마다 자기 칸(sv.번호)에 두고, 쪽지(sx) 한 장에 c 하던 게임, L 보관 목록의 칸 이름만 적어요.
+     게임을 바꿀 때는 쪽지만 한 번에 바꿔요. 쓰기가 실패하거나 중간에 꺼져도 칸은 안 건드려서 모두 남아요.
+     v61까지의 save2(하던 게임), saves(목록)는 옮기지 않고도 칸으로 읽어요. 'saves#1'은 옛 목록의 두 번째 */
+  raw(k){try{return localStorage.getItem('yc.'+k)}catch(e){return null}},
+  read(id){return id?.startsWith('saves#')?this.old_()[+id.slice(6)]:id?store.get(id):null},
+  old_(){const A=this.raw('saves')&&store.get('saves');return Array.isArray(A)?A:[]},
+  ix(){const v=store.get('sx'),A=this.old_(),has=id=>typeof id==='string'&&(id.startsWith('saves#')?+id.slice(6)<A.length:/^(sv\.|save2$)/.test(id)&&this.raw(id)!=null),x={c:has(v?.c)?v.c:'',L:[...new Set(Array.isArray(v?.L)?v.L:[])].filter(id=>id!==v.c&&has(id))},S=[x.c,...x.L];
+    /* 쪽지가 아직 모르는 옛 저장 */if(!S.includes('save2')&&has('save2')){if(x.c)x.L.unshift('save2');else x.c='save2'}if(!S.some(id=>id.startsWith('saves#')))x.L.push(...A.map((_,i)=>'saves#'+i));return x},
+  /* 쪽지 바꾸기. 잘 적힌 것을 확인한 다음에만, 아무도 안 가리키는 칸을 비워요 */
+  set_(x){const o=this.ix(),B=[o.c,...o.L],N=[x.c,...x.L];/* 길이를 늘 같게 해서, 저장 공간이 꽉 차 있어도 고쳐 쓸 수 있어요 */const w={c:x.c,L:x.L,_:''};w._=' '.repeat(Math.max(0,130-JSON.stringify(w).length));if(!this.put('sx',w))return false;for(const id of B)if(id&&!id.startsWith('saves#')&&!N.includes(id))store.del(id);if(!N.some(id=>id.startsWith('saves#')))store.del('saves');return true},
+  /* 새 칸에 적기. 안 적히면 '' */
+  slot(v){let id;do id='sv.'+Date['now']().toString(36)+Math.random().toString(36).slice(2,6);while(this.raw(id)!=null);if(this.put(id,v))return id;store.del(id);return''},
+  /* 하던 게임 */cur(){return this.read(this.ix().c)},
+  /* 하던 게임 적기. 안 적히면 false이고 앞서 적은 것은 그대로 남아요 */
+  now(v){const x=this.ix();if(x.c&&!x.c.startsWith('saves#'))return store.set(x.c,v);const id=this.slot(v);if(!id)return false;if(this.set_({c:id,L:x.L}))return true;store.del(id);return false},
+  /* 하던 게임 지우기. 쪽지를 못 고쳐도 칸을 비우면 없는 것으로 봐요 */
+  drop(){const x=this.ix();if(x.c)this.del_(x.c)},
+  del_(id){const x=this.ix();if(this.set_({c:x.c===id?'':x.c,L:x.L.filter(k=>k!==id)}))return true;if(id.startsWith('saves#'))return false;store.del(id);return true},
+  list(){return this.ix().L.map(id=>this.read(id))},
   /* 쓰고 나서 다시 읽어 같은지 봐요. 저장 공간이 차면 false */
   put(k,v){store.set(k,v);return JSON.stringify(store.get(k))===JSON.stringify(v)},
   /* 못 여는 저장 보관. 번호는 내용으로 만들어서 같은 것이 두 번 들어가지 않아요. 잘 들어갔을 때만 true */
@@ -7102,30 +7122,31 @@ const Sv={F:1,MAX:3,
   aside(v,seen=0){const id=this.idOf(v),o=store.get('old.'+id);if(o&&JSON.stringify(o.v)===JSON.stringify(v))return id;return this.put('old.'+id,{id,no:VER,at:Date['now'](),seen,v})?id:''},
   olds(){const L=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith('yc.old.')){const o=store.get(k.slice(3));if(o?.v&&o.id)L.push(o)}}}catch(e){console.warn('보관한 저장을 못 읽었어요',e)}return L.sort((a,b)=>b.at-a.at)},
   /* 저장 정리: 복사본으로 열어 보고, 못 열면 보관이 끝난 것만 목록에서 빼요. 어디서 실패해도 원본은 남아요 */
-  tidy(){const v=store.get('save2');if(v){const[r,c]=this.open_(v);if(r==='old'||r==='bad'){if(this.aside(v))store.del('save2')}else if(!r&&v.ver!==c.ver)this.put('save2',c)}
-    let ch=0;const L=[];for(const x of this.list()){const[r,c]=this.open_(x);if(!x||r==='end')ch=1;else if(r){if(this.aside(x))ch=1;else L.push(x)}else{if(x.ver!==c.ver)ch=1;L.push(c)}}
+  tidy(){const x=this.ix(),nw=[],up=(id,v,c)=>{if(id.startsWith('saves#')){const n=this.slot(c);if(n)nw.push(n);return n||id}if(v.ver!==c.ver)this.put(id,c);return id};
+    if(x.c){const v=this.read(x.c),[r,c]=v?this.open_(v):['end'];if(!v)x.c='';else if(r==='old'||r==='bad'){if(this.aside(v))x.c=''}else if(!r)x.c=up(x.c,v,c)}
+    /* 쪽지를 적기 전에 꺼져서 주인을 잃은 칸은 목록으로 */try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)?.slice(3);if(k?.startsWith('sv.')&&localStorage.key(i).startsWith('yc.')&&k!==x.c&&!nw.includes(k)&&!x.L.includes(k))x.L.push(k)}}catch(e){console.warn('저장 칸을 못 읽었어요',e)}
+    const L=[];for(const id of x.L){const v=this.read(id);if(!v)continue;const[r,c]=this.open_(v);if(r==='end')continue;if(r){if(!this.aside(v))L.push(id)}else L.push(up(id,v,c))}
     /* v52까지의 보관 자리: 그대로 두고 한 번만 새 보관함에 옮겨 적어요 */const o=store.get('saveOld');if(o?.s&&!o.to){const{no,seen,...w}=o,id=this.aside(w,seen?1:0);if(id){const k=store.get('old.'+id);if(no!==VER)this.put('old.'+id,{...k,no});this.put('saveOld',{...o,to:id})}}
-    /* 새 버전이 되면 보관한 것을 다시 열어 봐요. 자리가 없으면 다음에 */const back=[];for(const k of this.olds()){if(k.no===VER)continue;const[r,c]=this.open_(k.v);if(r)this.put('old.'+k.id,{...k,no:VER});else if(L.length<this.MAX){L.unshift(c);back.push(k.id)}}
-    if((ch||back.length)&&this.put('saves',L))back.forEach(id=>store.del('old.'+id))},
-  /* 다른 게임을 시작하거나 친구 방에 들어가기 전에, 하던 게임을 옮겨 둬요. 못 옮기면 그대로 두고 false. 그때는 save2를 덮어쓰면 안 돼요 */
-  keep(){const v=store.get('save2');if(!v)return true;const r=this.fit(v);if(r==='old'||r==='bad'){if(!this.aside(v))return false}else if(!r&&v.s.phase==='play'&&!this.swap(null,[v,...this.list()].slice(0,this.MAX)))return false;store.del('save2');return true},
-  /* 지금 게임(a)과 보관 목록(L)을 한꺼번에 바꿔 써요. 먼저 비우고 쓰니 빈 자리가 거의 없어도 되고, 하나라도 못 쓰면 원래 글자 그대로 되돌려요 */
-  swap(a,L){const K=['save2','saves'],o=K.map(k=>localStorage.getItem('yc.'+k)),clr=()=>K.forEach(k=>store.del(k));clr();if((!a||this.put('save2',a))&&this.put('saves',L))return true;clr();K.forEach((k,i)=>{if(o[i]!=null)localStorage.setItem('yc.'+k,o[i])});return false},
+    /* 새 버전이 되면 보관한 것을 다시 열어 봐요. 자리가 없으면 다음에 */const back=[];for(const k of this.olds()){if(k.no===VER)continue;const[r,c]=this.open_(k.v);if(r)this.put('old.'+k.id,{...k,no:VER});else if(L.length<this.MAX){const id=this.slot(c);if(id){nw.push(id);L.unshift(id);back.push(k.id)}}}
+    const n={c:x.c,L},w=store.get('sx')||{c:'',L:[]};if(JSON.stringify(n)===JSON.stringify({c:w.c,L:w.L})&&!this.raw('saves'))return;if(this.set_(n))back.forEach(id=>store.del('old.'+id));else nw.forEach(id=>store.del(id))},
+  /* 다른 게임을 시작하거나 친구 방에 들어가기 전에, 하던 게임을 목록으로 옮겨요. 못 옮기면 그대로 두고 false. 그때는 새 게임을 열면 안 돼요 */
+  keep(){const x=this.ix();if(!x.c)return true;const v=this.read(x.c),r=v?this.fit(v):'end';if((r==='old'||r==='bad')&&!this.aside(v))return false;if(r||v.s.phase!=='play')return this.del_(x.c);return this.set_({c:'',L:[x.c,...x.L].slice(0,this.MAX)})},
   /* 새 게임을 열기 전에 불러요. 하던 게임을 옮길 자리가 없으면 무엇을 지울지 물어봐요. false면 새 게임을 열지 않아요 */
-  async room(){while(!this.keep()){const v=store.get('save2'),nm=v=>esc(GAMES[v?.s?.game]?.name||'옛 게임'),L=this.list(),o=this.olds(),k=await ask(`<h2>저장 공간이 부족해요</h2><p>하던 ${nm(v)} 게임을 옮겨 둘 자리가 없어요. 지울 것을 골라 주세요. 지우면 다시 이어할 수 없어요.</p>`,[['그만두기','no',1],...L.map((x,i)=>[`보관한 ${nm(x)} 지우기`,'s'+i,0,x.t?this.ago(x.t):'']),...(o.length?[[`못 여는 옛 저장 ${o.length}개 지우기`,'o']]:[]),[`하던 ${nm(v)} 지우기`,'me',0,'지금 하던 게임']]);
-    if(k==='me')store.del('save2');else if(k==='o')o.forEach(x=>store.del('old.'+x.id));else if(k?.[0]==='s'){L.splice(+k.slice(1),1);store.set('saves',L)}else{this.draw();return false}}return true},
+  async room(){while(!this.keep()){const v=this.cur(),nm=v=>esc(GAMES[v?.s?.game]?.name||'옛 게임'),L=this.list(),o=this.olds(),k=await ask(`<h2>저장 공간이 부족해요</h2><p>하던 ${nm(v)} 게임을 옮겨 둘 자리가 없어요. 지울 것을 골라 주세요. 지우면 다시 이어할 수 없어요.</p>`,[['그만두기','no',1],...L.map((x,i)=>[`보관한 ${nm(x)} 지우기`,'s'+i,0,x.t?this.ago(x.t):'']),...(o.length?[[`못 여는 옛 저장 ${o.length}개 지우기`,'o']]:[]),[`하던 ${nm(v)} 지우기`,'me',0,'지금 하던 게임']]);
+    if(k==='me')this.drop();else if(k==='o')o.forEach(x=>store.del('old.'+x.id));else if(k?.[0]==='s')this.del_(this.ix().L[+k.slice(1)]);else{this.draw();return false}}return true},
   /* 하는 동안 저장이 안 되면 한 판에 한 번만 알려요 */
   full(s){if(this.fs===s)return;this.fs=s;toast('폰의 저장 공간이 부족해서 지금부터는 저장되지 않아요. 나가면 이어할 수 없어요')},
-  wipe(){this.olds().forEach(k=>store.del('old.'+k.id));['save2','saves','saveOld'].forEach(x=>store.del(x))},
+  wipe(){this.olds().forEach(k=>store.del('old.'+k.id));const x=this.ix();[x.c,...x.L,'sx','save2','saves','saveOld'].forEach(k=>k&&store.del(k))},
   can:v=>!(v.mode==='host'&&!canP2P()),
   ago(t){if(!t)return'';const m=(Date['now']()-t)/6e4;return m<1?'방금':m<60?`${m|0}분 전`:m<1440?`${m/60|0}시간 전`:`${m/1440|0}일 전`},
   row(v){const n=v.s.players.filter(p=>!p.bot).length;return`${esc(GAMES[v.s.game].name)} 이어하기<small>${v.mode==='host'?`친구와 ${n}명`:'혼자'}${v.t?' · '+this.ago(v.t):''}</small>`},
-  draw(){this.tidy();const v=store.get('save2'),ok=v&&!this.fit(v)&&this.can(v),b=$('bResume');b.hidden=!ok;if(ok)b.innerHTML='하던 '+this.row(v);
+  draw(){this.tidy();const v=this.cur(),ok=v&&!this.fit(v)&&this.can(v),b=$('bResume');b.hidden=!ok;if(ok)b.innerHTML='하던 '+this.row(v);
     const L=this.list(),o=this.olds().filter(k=>!k.seen),nm=[...new Set(o.map(k=>GAMES[k.v.s?.game]?.name||'게임'))].join(', ');$('svL').innerHTML=L.map((x,i)=>!this.fit(x)&&this.can(x)?`<div><button data-s="${i}">${this.row(x)}</button><button data-x="${i}" aria-label="${esc(GAMES[x.s.game].name)} 저장 지우기">×</button></div>`:'').join('')+(o.length?`<div class="old"><p>하던 ${esc(mjo(nm,'은','는'))} 게임이 크게 바뀌어서 지금은 이어할 수 없어요. 저장 ${o.length}개는 지우지 않고 보관해 뒀어요.</p><button data-x="o">확인</button></div>`:'')},
-  open(i){const L=this.list(),x=L.splice(i,1)[0];if(!x)return;const v=store.get('save2'),r=v?this.fit(v):'end';/* 못 여는 저장은 먼저 따로 보관해요 */if((r==='old'||r==='bad')&&!this.aside(v)||!this.swap(x,r||v.s.phase!=='play'?L:[v,...L].slice(0,this.MAX)))return toast('저장 공간이 부족해서 열지 못했어요. 저장은 모두 그대로 있어요');this.draw();$('bResume').onclick()}};
+  /* 목록의 게임 열기: 열 수 있는지 먼저 보고, 쪽지만 한 번에 바꿔요. 안 되면 아무것도 안 바꿔요 */
+  open(i){const x=this.ix(),id=x.L[i];if(!id)return;const v=this.read(x.c),r=v?this.fit(v):'end',L=x.L.filter(k=>k!==id),no=t=>toast(t+' 저장은 모두 그대로 있어요');if(this.fit(this.read(id)))return no('이 저장은 지금 열 수 없어요.');/* 못 여는 저장은 먼저 따로 보관해요 */if((r==='old'||r==='bad')&&!this.aside(v)||!this.set_({c:id,L:r||v.s.phase!=='play'?L:[x.c,...L]}))return no('저장 공간이 부족해서 열지 못했어요.');this.draw();$('bResume').onclick()}};
 $('bResume').insertAdjacentHTML('afterend','<div id="svL"></div>');
 $('svL').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)return Sv.open(+b.dataset.s);if(b.dataset.x==='o'){Sv.olds().forEach(k=>store.set('old.'+k.id,{...k,seen:1}));return Sv.draw()}
-  const L=Sv.list(),x=L[+b.dataset.x];if(x&&await ask(`<h2>${esc(GAMES[x.s.game].name)} 저장을 지울까요?</h2><p>지우면 다시 이어할 수 없어요.</p>`,[['그냥 두기',0],['지우기',1,1]])){store.set('saves',Sv.list().filter(y=>y.t!==x.t));Sv.draw()}};
+  const id=Sv.ix().L[+b.dataset.x],x=Sv.read(id);if(x&&await ask(`<h2>${esc(GAMES[x.s.game].name)} 저장을 지울까요?</h2><p>지우면 다시 이어할 수 없어요.</p>`,[['그냥 두기',0],['지우기',1,1]])){Sv.del_(id);Sv.draw()}};
 /* ───────── 어린이용 ─────────
    kids.html에서만 켜져요(build.py가 KID를 1로 바꿔요). 영웅님이 고른 50개만 남기고, 한 게임은 한 종류에만 들어가요.
    게임을 더 넣으려면 아래 줄에 이름을 적으면 돼요. 앞에서부터 쉬운 순서, 이름 뒤 숫자는 1 쉬워요 2 보통 3 도전 */
@@ -7166,7 +7187,7 @@ const GL=(()=>{const C=KID?Kid.C:{dice:['주사위','yacht liar vegas yut mahe s
   return{home,lobby,C,H,can,fav,rec,re:()=>upA(),isFav:k=>fav().includes(k),flip(k){const F=fav();store.set('fav',F.includes(k)?F.filter(x=>x!==k):[k,...F]);upA()},
     /* 해본 게임 적어 두기 */used(k){const L=rec();if(L[0]!==k){store.set('rec',[k,...L.filter(x=>x!==k)].slice(0,12));upA()}}}})();
 /* ───────── 설정 ───────── */
-const Cfg={open(){const n=Sv.list().length+(store.get('save2')?1:0)+Sv.olds().length;sheet(`<div id="cfB"><h2>설정</h2><button class="x" data-k="x" aria-label="닫기">×</button><div class="stk"><button data-k="snd">소리<small>${snd?'켜져 있어요. 누르면 꺼요':'꺼져 있어요. 누르면 켜요'}</small></button><button data-k="dg">연결 기록 보기<small>끊겼을 때 복사해서 보내면 이유를 찾을 수 있어요</small></button><button data-k="sv" ${n?'':'disabled'}>저장된 게임 지우기<small>${n?`지금 ${n}개 있어요`:'저장된 게임이 없어요'}</small></button><button data-k="all">이 폰에 있는 내 정보 모두 지우기<small>이름, 전적, 최고 기록, 즐겨찾기, 저장된 게임, 연결 기록</small></button></div><p class="cv">버전 ${VER}. 이 정보는 이 폰에만 있고 다른 곳으로 보내지 않아요.</p></div>`,'cfg');
+const Cfg={open(){const n=Sv.list().length+(Sv.cur()?1:0)+Sv.olds().length;sheet(`<div id="cfB"><h2>설정</h2><button class="x" data-k="x" aria-label="닫기">×</button><div class="stk"><button data-k="snd">소리<small>${snd?'켜져 있어요. 누르면 꺼요':'꺼져 있어요. 누르면 켜요'}</small></button><button data-k="dg">연결 기록 보기<small>끊겼을 때 복사해서 보내면 이유를 찾을 수 있어요</small></button><button data-k="sv" ${n?'':'disabled'}>저장된 게임 지우기<small>${n?`지금 ${n}개 있어요`:'저장된 게임이 없어요'}</small></button><button data-k="all">이 폰에 있는 내 정보 모두 지우기<small>이름, 전적, 최고 기록, 즐겨찾기, 저장된 게임, 연결 기록</small></button></div><p class="cv">버전 ${VER}. 이 정보는 이 폰에만 있고 다른 곳으로 보내지 않아요.</p></div>`,'cfg');
     $('cfB').onclick=async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;if(k==='snd'){$('bSnd').click();return this.open()}dlg.close();if(k==='dg')return Dg.open();
       if(k==='sv'&&await ask(`<h2>저장된 게임을 모두 지울까요?</h2><p>지우면 다시 이어할 수 없어요.</p>`,[['그냥 두기',0],['지우기',1,1]])){Sv.wipe();home();toast('저장된 게임을 지웠어요')}
       if(k==='all'&&await ask(`<h2>내 정보를 모두 지울까요?</h2><p>이름, 전적, 최고 기록, 즐겨찾기, 저장된 게임, 연결 기록이 사라져요. 되돌릴 수 없어요.</p>`,[['그냥 두기',0],['모두 지우기',1,1]])){Dg.clear();try{Object.keys(localStorage).filter(x=>x.startsWith('yc.')).forEach(x=>localStorage.removeItem(x))}catch(e){console.warn('정보 지우기 실패',e)}location.reload()}}}};
@@ -7283,11 +7304,11 @@ async function openRoom(save,k,o){if(!save&&!await Sv.room())return;toast('방�
   const s=save?save.s:{game:k,opt:optOf(k,o),phase:'lobby',v:0,players:[{name:name(),on:true}],g:null};if(!save&&o?._t){Tm.set(s,1);s.tm.w=o._w?'relay':'each'}
   if(save){s.how=0;s.pz=0;s.pw=null;Tm.pp(s).forEach(p=>{if(p.sb)p.on=true;p.sb=p.aw=0});if(s.phase==='lobby'){R.past=save.ids.slice(1);save.ids=save.ids.filter((_,i)=>!i||s.players[i].bot);s.players=s.players.filter((p,i)=>!i||p.bot)}else{Tm.pp(s).forEach((p,i)=>{if(i!==(save.who|0)&&!p.bot){p.on=false;R.gone[i]=gNow()}});GAMES[s.game].resume?.(s.g)}}
   s.rid=ridOf(s.rid)||newRid();
-  try{await Net.load();Object.assign(R,{mode:'host',me:0,who:save?save.who|0:0,ids:save?save.ids:[uid],code,s,tk:null});await Net.host(code,keep?false:mine?3:1);R.push()}catch(e){if(e.type==='taken'){/* 내 방 번호를 쓰는 중: 친구가 이어받았으면 들어가고, 남의 방이면 새 번호로 */R.leave(true);try{await Net.join(code,name()==='나'?'게스트':name(),{back:1,rid:s.rid});store.del('save2');return}catch(x){console.warn(x.message);if(save.t2){toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.');return}toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...save,code:'',t2:1})}}console.error(e);R.leave(true);toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.')}finally{done()}}
+  try{await Net.load();Object.assign(R,{mode:'host',me:0,who:save?save.who|0:0,ids:save?save.ids:[uid],code,s,tk:null});await Net.host(code,keep?false:mine?3:1);R.push()}catch(e){if(e.type==='taken'){/* 내 방 번호를 쓰는 중: 친구가 이어받았으면 들어가고, 남의 방이면 새 번호로 */R.leave(true);try{await Net.join(code,name()==='나'?'게스트':name(),{back:1,rid:s.rid});Sv.drop();return}catch(x){console.warn(x.message);if(save.t2){toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.');return}toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...save,code:'',t2:1})}}console.error(e);R.leave(true);toast('방을 못 열었어요. 잠시 뒤 다시 해주세요.')}finally{done()}}
 async function joinRoom(pre,rid){if(!canP2P())return noP2P();const v=await ask(`<h2>코드로 입장</h2><label for="jc">방장이 알려준 네 글자 (영어는 큰 글자, 작은 글자를 구분해요)</label><input id="jc" maxlength="4" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(pre||'')}" style="font-size:36px;letter-spacing:.3em;text-align:center">`,[['취소',null],['입장하기',true,1]]);if(!v)return;
   const code=codeOf(v);if(!code)return toast('코드는 숫자나 영어로 네 글자예요');if(!await Sv.room())return;const done=busyUI($('bJoin'),'들어가는 중');try{await Net.load();await Net.join(code,name()==='나'?'게스트':name(),{rid:code===pre?rid:''})}catch(e){console.warn(e);toast(e.message)}finally{done()}}
 $('bJoin').onclick=()=>joinRoom();
-$('bResume').onclick=()=>{const v=store.get('save2');if(!v)return;if(v.mode==='host')return openRoom(v);v.s.pz=0;Object.assign(R,{mode:'solo',me:0,ids:v.ids,s:v.s,tk:null});Tray.ready.then(()=>{GAMES[v.s.game].resume?.(v.s.g);R.push()})};
+$('bResume').onclick=()=>{const v=Sv.cur();if(!v)return;if(v.mode==='host')return openRoom(v);v.s.pz=0;Object.assign(R,{mode:'solo',me:0,ids:v.ids,s:v.s,tk:null});Tray.ready.then(()=>{GAMES[v.s.game].resume?.(v.s.g);R.push()})};
 $('bLeave').onclick=()=>R.quit();
 $('bQuit').onclick=()=>R.quit();
 const sl=()=>{$('bSnd').innerHTML=`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${snd?'<path d="M16.5 9q2 3 0 6M19 6.5q4 5.5 0 11"/>':'<path d="M17 9l5 6m0-6l-5 6"/>'}</svg>`;$('bSnd').setAttribute('aria-label','소리');$('bSnd').setAttribute('aria-pressed',snd)};$('bSnd').onclick=()=>{snd=!snd;store.set('snd',snd);sl()};sl();
@@ -7416,7 +7437,7 @@ const Talk=(()=>{const MAX=80,QK=['ㅋㅋㅋㅋ','나이스!','헐','빨리요~'
   b.onclick=async()=>{const v=store.get('last');if(!v)return;const done=busyUI(b,'들어가는 중');try{await Net.load();await Net.join(v.code,name()==='나'?'게스트':name(),{rid:v.rid})}catch(e){console.warn(e);toast(e.message);if(/못 찾|시작|가득|내보|닫혔|거절/.test(e.message))store.del('last')}finally{done();show()}};
   let w='';setInterval(()=>{const k=R.mode+R.code+(Date['now']()/6e4|0);if(k===w)return;w=k;if(R.mode==='guest')store.set('last',{code:R.code,t:Date['now'](),rid:R.cur?.rid});if(R.mode==='host')store.set('hl',Date['now']());if(!R.mode)show()},700);show();
   /* 아이폰은 잠깐 다른 앱에 다녀오면 페이지를 새로 불러와요. 방금까지 있던 방이면 저절로 돌아가요 */
-  setTimeout(()=>{if(R.mode||dlg.open||!canP2P()||/^#room-/.test(location.hash)&&!store.get('last')&&!store.get('hl'))return;const v=store.get('last'),h=store.get('hl');if(h&&Date['now']()-h<3e5&&store.get('save2')?.mode==='host')$('bResume').click();else if(v&&Date['now']()-v.t<3e5&&!b.hidden)b.click()},400)})();
+  setTimeout(()=>{if(R.mode||dlg.open||!canP2P()||/^#room-/.test(location.hash)&&!store.get('last')&&!store.get('hl'))return;const v=store.get('last'),h=store.get('hl');if(h&&Date['now']()-h<3e5&&Sv.cur()?.mode==='host')$('bResume').click();else if(v&&Date['now']()-v.t<3e5&&!b.hidden)b.click()},400)})();
 
 /* ───────── 화면 꺼짐 막기 ─────────
    남의 차례를 기다리는 동안 폰 화면이 꺼지면 연결이 멈춰요. 게임 중에는 화면을 켜 둬요. */
@@ -7496,7 +7517,9 @@ const Dg=(()=>{let L=store.get('diag')||[],cur=null,last=Date['now'](),hid=0;/* 
   let wn=0;const way=c=>{if(c.r==='혼자')return;c.tk=Net.turn();Net.relay().then(v=>{if(cur!==c)return;c.tk=Net.turn();if(v.n)c.tu={...v,m:v.r||c.tu?.m?1:0}})};
   /* 2초마다: 밀린 전송량, 화면이 멈췄던 시간 */
   setInterval(()=>{const n=Date['now'](),d=n-last-2000;last=n;if(!cur)return;if(!document.hidden&&n-hid>4000&&d>cur.fz)cur.fz=d;cur.bf=Math.max(cur.bf,Net.buf());if(wn++%5===0)way(cur)},2000);
-  document.addEventListener('visibilitychange',()=>{hid=last=Date['now']();log(document.hidden?'화면 꺼짐':'화면 켜짐')});
+  let ho=0;document.addEventListener('visibilitychange',()=>{const n=hid=last=Date['now']();if(document.hidden)ho=n;log(document.hidden?'화면 꺼짐':'화면 켜짐',!document.hidden&&ho?`(${Math.round((n-ho)/1000)}초 만에)`:'')});
+  /* 와이파이와 데이터가 바뀌는 순간. 종류를 안 알려주는 폰(아이폰)은 끊김과 이어짐만 적혀요 */
+  const nw=navigator['connection'],nt=()=>nw?.type||'';let n0=nt();addEventListener('offline',()=>log('인터넷 끊김'));addEventListener('online',()=>log('인터넷 이어짐',nt()));nw?.addEventListener?.('change',()=>{const t=nt();if(t!==n0){log('네트워크 바뀜',`${n0||'모름'}→${t||'모름'}`);n0=t}});
   const inp=()=>{if(cur)tick(gi)},rx=()=>{if(cur)tick(gx)},old=()=>{if(cur)cur.od=(cur.od||0)+1};
   const log=(w,x='')=>{const c=cur||L[L.length-1];if(!c)return;c.e.push([Math.round((Date['now']()-c.t)/1000),w+(x?' '+x:'')]);if(c.e.length>30)c.e.splice(10,1);save()};
   const rtt=ms=>{if(cur&&ms>=0&&ms<6e4){cur.rt.push(ms);if(cur.rt.length>200)cur.rt.shift()}};
