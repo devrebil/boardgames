@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v99-->
+<html lang="ko"><!--v100-->
 <head>
 <meta charset="utf-8">
 <title>BOARD GAMES</title>
@@ -7909,6 +7909,11 @@ GAMES.tang={...LgUI,name:'칠교놀이',one:'혼자 하기',line:'조각 일곱 
     x.fillStyle='#0006';path(0,th);x.fill();for(let i=0;i<P.length;i++){const[a,b]=P[i],[d,e]=P[(i+1)%P.length];x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.lineTo(d,e+th);x.lineTo(a,b+th);x.closePath();x.fill()}
     const Y=P.map(p=>p[1]),X=P.map(p=>p[0]),g=x.createLinearGradient(Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y));g.addColorStop(0,'#ffffff66');g.addColorStop(.55,'#ffffff00');g.addColorStop(1,'#00000026');path(0,0);x.fillStyle=c;x.fill();x.fillStyle=g;x.fill();
     x.save();x.clip();x.lineWidth=Math.max(4,th*1.1);x.strokeStyle='#ffffff59';x.stroke();x.restore();x.lineWidth=1.2;x.strokeStyle='#3b1c0a99';x.stroke()},
+  /* 판에 놓인 조각은 끼워 넣은 모양. 옆면이나 그림자가 이웃 조각을 덮으면 겹쳐 보여서, 빛과 그늘을 모두 조각 안에만 그려요 */
+  inlaid(x,P,k,bw){const n=P.length,path=()=>{x.beginPath();P.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath()},A=P.reduce((s,[a,b],i)=>{const[d,e]=P[(i+1)%n];return s+a*e-d*b},0)>0?1:-1;
+    path();x.fillStyle=TaC[k];x.fill();x.save();x.clip();x.lineCap='butt';x.lineWidth=bw*2;
+    for(let i=0;i<n;i++){const[a,b]=P[i],[d,e]=P[(i+1)%n],L=Math.hypot(d-a,e-b)||1,l=((e-b)*A*-.6+(a-d)*A*-.8)/L;/* 왼쪽 위에서 빛 */x.strokeStyle=l>0?`rgba(255,255,255,${(l*.6).toFixed(2)})`:`rgba(0,0,0,${(-l*.38).toFixed(2)})`;x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke()}
+    x.restore();path();x.lineJoin='round';x.lineWidth=1.4;x.strokeStyle='#3b1c0acc';x.stroke()},
   draw(){const c=$('tgc'),s=R.cur,l=this.l,G=this.G;if(!c||!l||!G||!s?.g)return;const x=c.getContext('2d'),i=this.cur(),g=s.g;x.setTransform(this.dpr,0,0,this.dpr,0,0);x.clearRect(0,0,this.cw,this.ch);
     if(this.drag&&(!this.on()||g.way==='gr'&&g.rs))this.drag=null;const S=TaR.sol(i),scr=P=>P.map(([a,b])=>[G.ox+a*G.u,G.oy-b*G.u]),path=(P,dy=0)=>{x.beginPath();P.forEach(([a,b],j)=>j?x.lineTo(a,b+dy):x.moveTo(a,b+dy));x.closePath()},th=Math.max(4,G.u*.14);
     /* 조각 통 */
@@ -7918,7 +7923,7 @@ GAMES.tang={...LgUI,name:'칠교놀이',one:'혼자 하기',line:'조각 일곱 
     const end=s.phase!=='play'||g.way==='gr'&&g.rs,gd=g.gd===1||g.gd===0&&!g.way&&g.st<=8;
     if(gd||end){x.strokeStyle='#ffe3ad80';x.lineWidth=1.4;x.setLineDash(end&&!l.w?[5,4]:[]);for(const T of S){path(scr(T));x.stroke()}x.setLineDash([])}
     const d=this.drag?.mv?this.drag:null;
-    l.pc.forEach((st,k)=>{if(st[4]&&!(d&&d.k===k))this.piece(x,this.pts(k,st),k,Math.max(3,th*.7))});
+    l.pc.forEach((st,k)=>{if(st[4]&&!(d&&d.k===k))this.inlaid(x,this.pts(k,st),k,Math.max(3,th*.8))});
     l.pc.forEach((st,k)=>{const C=this.cell(k);if(st[4]||d&&d.k===k){x.fillStyle='#0000001f';x.beginPath();x.arc(C.x,C.y,G.t*.3,0,7);x.fill();return}this.piece(x,this.trayPts(k,st),k,Math.max(3,G.t*.16))});
     if(this.bad&&!d){const B=this.bad;x.strokeStyle='#ff5a4f';x.lineWidth=3;x.setLineDash([7,5]);path(B);x.stroke();x.setLineDash([])}
     if(d){const st=l.pc[d.k];this.piece(x,this.pts(d.k,[d.wx,d.wy,st[2],st[3]]),d.k,th,1)}
@@ -8800,7 +8805,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-VER=99,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+VER=100,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
