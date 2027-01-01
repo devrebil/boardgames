@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v104-->
+<html lang="ko"><!--v105-->
 <head>
 <meta charset="utf-8">
 <title>어린이 보드게임</title>
@@ -8806,7 +8806,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-VER=104,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+VER=105,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
