@@ -15,6 +15,10 @@
         volume: Number.isFinite(stored.volume) ? Math.min(1, Math.max(0, stored.volume)) : .27,
         mode: stored.mode === 'single' ? 'single' : 'cycle'
       };
+    } else {
+      // Preserve the old master mute on upgrade until music is set separately.
+      preference.enabled = localStorage.getItem(document.currentScript.dataset.effectsKey) !== 'false';
+      save();
     }
   } catch {}
   let currentGame = null;

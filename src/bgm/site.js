@@ -6,22 +6,23 @@
   let updateSettings;
   player.events.addEventListener('change', () => updateSettings?.());
 
-  function sync(state, soundEnabled) {
+  function sync(state) {
     if (!state || state.phase === 'lobby') {
       player.stop();
-      player.setBlocked(!soundEnabled);
+      player.setBlocked(false);
       return;
     }
-    const paused = !soundEnabled || Boolean(state.pz && state.phase === 'play');
+    const paused = Boolean(state.pz && state.phase === 'play');
     if (paused) player.setBlocked(true);
     player.selectGame(state.game);
     if (!paused) player.setBlocked(false);
   }
 
-  function settings(sheet, back) {
+  function settings(sheet, back, effects) {
     sheet(`<div id="bgm-settings" class="stk">
-      <h2>배경음악</h2>
+      <h2>배경음악 · 효과음</h2>
       <label><input type="checkbox" id="bgm-enabled"> 배경음악 켜기</label>
+      <label><input type="checkbox" id="bgm-effects"> 효과음 켜기</label>
       <label for="bgm-repeat">재생 방식</label>
       <select id="bgm-repeat"><option value="cycle">여러 곡 순환</option><option value="single">한 곡 반복</option></select>
       <label for="bgm-volume">음량 <output id="bgm-level"></output></label>
@@ -40,6 +41,7 @@
       }
       const status = player.snapshot();
       find('enabled').checked = status.enabled;
+      find('effects').checked = effects.enabled();
       find('repeat').value = status.mode;
       const level = Math.round(status.volume * 100);
       find('volume').value = level;
@@ -50,12 +52,13 @@
       find('status').textContent = status.error || status.message || (
         !status.enabled ? '배경음악이 꺼져 있어요.' :
         !status.game ? '게임을 시작하면 음악이 재생돼요.' :
-        status.blocked ? '게임이 일시정지 중이거나 전체 소리가 꺼져 있어요.' :
+        status.blocked ? '게임이 일시정지 중이에요.' :
         title || ''
       );
     }
 
     find('enabled').onchange = event => player.setEnabled(event.target.checked);
+    find('effects').onchange = event => effects.setEnabled(event.target.checked);
     find('repeat').onchange = event => player.setMode(event.target.value);
     find('volume').oninput = event => player.setVolume(Number(event.target.value) / 100);
     find('next').onclick = () => player.next();
