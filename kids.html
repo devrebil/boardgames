@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v96-->
+<html lang="ko"><!--v97-->
 <head>
 <meta charset="utf-8">
 <title>어린이 보드게임</title>
@@ -1809,7 +1809,9 @@ const Inf={M:{gugu:10000,hue:12000,tap:10000},C:{gugu:[900,2300,4500,400,.012,.3
   tick(G,ms){const l=Math.ceil(ms/1000);if(ms>0&&l<=3&&l!==G.tk5){tune([l%2?520:440],.03)}G.tk5=l},
   up(e,t,c=''){if(!e||calm())return;const f=document.createElement('b');f.className='ggF '+c;f.textContent=t;e.append(f);setTimeout(()=>f.remove(),650)}};
 const Rc={
-  ev(g,s,G,done){const now=g.lt=gNow(),L=[];s.players.forEach((p,i)=>{if(done(i))return;if(p.bot){if(!g.bt[i])g.bt[i]=now+G.gap(g,i);L.push([g.bt[i],-1,{k:'bot',i}])}else if(!p.on)L.push([Math.max(now+300,(R.gone[i]||now)+15000),i,{k:'quit'}])});if(R.dl)L.push([R.dl,-1,{k:'time'}]);const e=L.sort((a,b)=>a[0]-b[0])[0];return e?{ms:Math.max(30,e[0]-now),p:e[1],a:e[2]}:null},
+  ev(g,s,G,done){const now=g.lt=gNow(),L=[];s.players.forEach((p,i)=>{/* 끊겨서 포기됐던 사람이 돌아왔어요 */if(p.on&&!p.bot&&g.gq?.[i])L.push([now+50,i,{k:'back'}]);if(done(i))return;if(p.bot){if(!g.bt[i])g.bt[i]=now+G.gap(g,i);L.push([g.bt[i],-1,{k:'bot',i}])}else if(!p.on)L.push([Math.max(now+300,(R.gone[i]||now)+15000),i,{k:'quit'}])});if(R.dl)L.push([R.dl,-1,{k:'time'}]);const e=L.sort((a,b)=>a[0]-b[0])[0];return e?{ms:Math.max(30,e[0]-now),p:e[1],a:e[2]}:null},
+  /* 자리를 비워서 빠진 사람(gq)만 돌아올 수 있어요. 길이 막혀 끝난 사람은 여기 안 적혀요 */
+  out(g,p){g.gq={...g.gq,[p]:1}},back(g,p){if(!g.gq?.[p])return false;delete g.gq[p];return true},
   /* 이어하기: 쉬는 동안 흐른 시간은 빼요 */
   resume(g){const d=g.lt?gNow()-g.lt:0;if(g.t0)g.t0+=d;if(g.bh)g.bh=g.bh.map(()=>gNow()+800);if(g.bt)g.bt=g.bt.map(x=>x&&x+d)},
   rivals:(s,me,f)=>s.players.map((p,i)=>i===me?'':`<div><b><i style="background:${COL[i]}"></i>${esc(p.name)}</b>${f(i)}</div>`).join(''),
@@ -1918,7 +1920,7 @@ GAMES.tap={name:'1부터 25까지',line:'숫자를 순서대로 누가 제일 �
   /* 무한 도전에서 이 사람의 시간이 끝나는 때 */al:(g,i)=>(g.bh[i]||g.t0)+g.bb[i],
   set(g,p,v,ms){const el=gNow()-g.t0;if(!Number.isInteger(v)||v<=g.pr[p]||v>g.N||g.inf&&v-g.pr[p]>60)return false;g.pr[p]=v;if(v===g.N){g.dn[p]=Math.max(1000,Math.min(el,Math.max(el-1500,ms|0||el)));if(!g.fe)g.fe=gNow()}this.chk(g);return true},chk(g){if(g.dn.every(Boolean))g.ph='done'},
   act(g,p,a){if(p===-1){if(a.k==='next'&&g.ph==='cd'){g.ph='go';g.t0=gNow();return true}if(g.ph!=='go')return false;if(a.k==='late'){g.dn=g.dn.map((d,i)=>d||(gNow()>=this.al(g,i)+3900?-1:0));this.chk(g);return true}if(a.k==='rush'){g.dn.forEach((d,i)=>{if(d)return;while(g.pr[i]<2000&&Inf.bot(g,i,'tap',650+Math.random()*900,g.pr[i]))g.pr[i]++;g.dn[i]=-1});this.chk(g);return true}if(a.k==='bot'&&g.inf&&!g.dn[a.i]){const i=a.i,T=gNow()-(g.lb?.[i]||g.t0);(g.lb=g.lb||[])[i]=gNow();g.bt[i]=0;let t=0;while(t<T){const d=650+Math.random()*900;t+=d;if(!Inf.bot(g,i,'tap',d,g.pr[i])){g.dn[i]=-1;break}g.pr[i]++}this.chk(g);return true}if(a.k==='time'){g.dn=g.dn.map(d=>d||-1);g.ph='done';return true}if(a.k==='bot'&&!g.dn[a.i]){g.bt[a.i]=0;return this.set(g,a.i,Math.min(g.N,g.pr[a.i]+2+(Math.random()*3|0)),0)}return false}
-    if(g.ph!=='go'||g.dn[p])return false;if(a.k==='quit'){g.dn[p]=-1;this.chk(g);return true}if(g.inf){Inf.hear(g,p,a.b);if(a.k==='bar')return true;if(Number.isInteger(a.e)&&a.e>g.er[p]&&a.e<9999)g.er[p]=a.e;if(a.k==='over'){if(Number.isInteger(a.v)&&a.v>g.pr[p])this.set(g,p,a.v,0);g.dn[p]=-1;this.chk(g);return true}}return a.k==='at'&&this.set(g,p,a.v,a.ms)},
+    if(g.ph==='go'&&a.k==='back'){if(!Rc.back(g,p))return false;g.dn[p]=0;if(g.inf)g.bh[p]=gNow();return true}if(g.ph!=='go'||g.dn[p])return false;if(a.k==='quit'){g.dn[p]=-1;Rc.out(g,p);this.chk(g);return true}if(g.inf){Inf.hear(g,p,a.b);if(a.k==='bar')return true;if(Number.isInteger(a.e)&&a.e>g.er[p]&&a.e<9999)g.er[p]=a.e;if(a.k==='over'){if(Number.isInteger(a.v)&&a.v>g.pr[p])this.set(g,p,a.v,0);g.dn[p]=-1;this.chk(g);return true}}return a.k==='at'&&this.set(g,p,a.v,a.ms)},
   view:g=>({...g,bt:[],lb:0,bh:0,bb:g.inf?Inf.see(g):0,el:g.t0?gNow()-g.t0:0,A:g.ph==='cd'?[]:g.A,B:g.ph==='cd'?[]:g.B}),
   clean(g,n){const A=f=>Array.from({length:n},(_,i)=>f(i)),L=(a,x)=>(a||[]).slice(0,25).map(v=>I(v,x+1,x+25));return{inf:g.inf?1:0,sd:I(g.sd,0,1e9),er:A(i=>I(g.er?.[i],0,9999)),bb:A(i=>I(g.bb?.[i],0,12000)),el:I(g.el,0,1e9),rc:gPerf(),N:g.inf?9999:g.N===50?50:25,A:L(g.A,0),B:L(g.B,25),pr:A(i=>I(g.pr[i],0,9999)),dn:A(i=>I(g.dn[i],-1,9e6)),ph:['cd','go','done'].includes(g.ph)?g.ph:'cd',fe:g.fe?1:0}},
   mount(){this.id=null;$('stage').innerHTML='<p id="tn"></p><div id="tnI" class="ggM" hidden><i></i></div><div id="tb"></div><p class="say" id="tm" role="status"></p><div id="tv" class="rv"></div>';
@@ -1978,7 +1980,7 @@ GAMES.two={name:'숫자 합치기',line:'같은 숫자를 밀어 합쳐 더 큰 
   resume:Rc.resume,turn:()=>-1,over:g=>g.ph==='done',tkey:g=>g.ph==='go'?'go':null,chip:(g,i)=>g.pl[i].s+'점',title:g=>`제일 큰 수 ${Math.max(...g.pl.map(p=>2**Math.max(...p.b)))}`,result:g=>g.pl.map((p,i)=>({i,t:p.s,x:p.s+'점'})),rec:s=>({k:s.opt.time,v:s.g.pl[0].s,f:v=>v+'점',t:`${s.g.pl[0].s}점이에요!`}),
   gap:()=>1500+Math.random()*900,sys(g,s){return g.ph==='go'?Rc.ev(g,s,this,i=>g.pl[i].x):null},chk(g){if(g.pl.every(p=>p.x))g.ph='done'},
   act(g,p,a){if(g.ph!=='go')return false;if(p===-1){if(a.k==='time'){g.ph='done';return true}if(a.k==='bot'&&!g.pl[a.i].x){g.bt[a.i]=0;for(let k=0;k<3;k++){const z=[0,1,2,3].filter(x=>T2.slide(g.pl[a.i].b,x).ch),d=z.length&&Math.random()<.14?z[Math.random()*z.length|0]:T2.best(g.pl[a.i]);if(d<0||!T2.mv(g.pl[a.i],d))break}this.chk(g);return true}return false}
-    const q=g.pl[p];if(q.x)return false;if(a.k==='quit'){q.x=1;this.chk(g);return true}if(a.k!=='mv'||!Array.isArray(a.d)||a.d.length>80||a.m!==q.m)return false;for(const d of a.d)if([0,1,2,3].includes(d))T2.mv(q,d);this.chk(g);return true},
+    const q=g.pl[p];if(a.k==='back'){if(!Rc.back(g,p))return false;q.x=0;return true}if(q.x)return false;if(a.k==='quit'){q.x=1;Rc.out(g,p);this.chk(g);return true}if(a.k!=='mv'||!Array.isArray(a.d)||a.d.length>80||a.m!==q.m)return false;for(const d of a.d)if([0,1,2,3].includes(d))T2.mv(q,d);this.chk(g);return true},
   view:g=>({...g,bt:[]}),clean(g,n){return{id:g.id|0,ph:g.ph==='done'?'done':'go',pl:Array.from({length:n},(_,i)=>{const p=g.pl[i];return{b:Array.from({length:16},(_,k)=>I(p.b[k],0,17)),s:I(p.s,0,9e6),sd:p.sd|0,m:I(p.m,0,99999),x:p.x?1:0}})}},
   mount(){this.l=null;this.id=null;this.o=[];this.a=0;$('stage').innerHTML='<div id="nb" tabindex="0" aria-label="숫자 합치기 판. 밀거나 방향키를 누르세요"></div><p class="say" id="nm" role="status"></p><div id="nv" class="rv"></div>';let st=null;const E=$('nb');E.onpointerdown=e=>{st=[e.clientX,e.clientY];try{E.setPointerCapture(e.pointerId)}catch(_){}};E.onpointermove=e=>{if(!st)return;const x=e.clientX-st[0],y=e.clientY-st[1];if(Math.max(Math.abs(x),Math.abs(y))<26)return;st=null;this.go(Math.abs(x)>Math.abs(y)?x>0?1:3:y>0?2:0)};E.onpointerup=E.onpointercancel=()=>st=null;
     this.kd=e=>{if(dlg.open)return;const d={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.key];if(d==null)return;e.preventDefault();this.go(d)};addEventListener('keydown',this.kd);this.tk=setInterval(()=>this.flush(),180)},
@@ -7180,7 +7182,7 @@ const PuUI={max:6,solo:true,turn:()=>-1,over:g=>g.ph==='done',tkey:g=>g.ph==='go
   resume(g){Rc.resume(g);if(g.nt)g.nt=gNow()+1000},
   chk(g){const P=g.pl;if(P.length>1?P.some(p=>p.w)||P.every(p=>p.x):P[0].x===1||P[0].w&&this.end_(g))g.ph='done'},end_:()=>false,
   act(g,p,a){if(g.ph!=='go')return false;if(p===-1){if(a.k==='time'){g.ph='done';return true}if(a.k==='tick'&&g.tl>0){g.tl-=1000;g.nt=Math.max(g.nt+1000,gNow()+200);if(g.tl<=0){g.tl=0;g.ph='done'}return true}if(a.k==='bot'&&g.pl[a.i]){g.bt[a.i]=0;this.bot_(g,g.pl[a.i]);this.chk(g);return true}return false}
-    const q=g.pl[p];if(!q)return false;if(a.k==='quit'){if(q.x===1)return false;q.x=1;this.chk(g);return true}if(a.k==='stop'&&g.pl.length===1){g.ph='done';return true}if(a.k==='next')return g.pl.length===1&&!!q.w&&this.next(g);
+    const q=g.pl[p];if(!q)return false;if(a.k==='back'){if(!Rc.back(g,p))return false;q.x=0;return true}if(a.k==='quit'){if(q.x===1)return false;q.x=1;Rc.out(g,p);this.chk(g);return true}if(a.k==='stop'&&g.pl.length===1){g.ph='done';return true}if(a.k==='next')return g.pl.length===1&&!!q.w&&this.next(g);
     if(a.k!=='do'||!Array.isArray(a.a)||a.a.length>40||a.m!==q.m)return false;let n=0;for(const v of a.a)if(Array.isArray(v)&&this.go_(q,v,g))n++;if(n)this.chk(g);return n>0},
   /* ── 화면 ── */
   mount(){this.l=null;this.id=null;this.o=[];this.hv='';this.hi={};this.sel=-1;const P=$('play');P.classList.add('kbp');$('stage').innerHTML='<div id="kbs"><canvas id="kbc" role="application"></canvas><div id="kbf" aria-hidden="true"></div><div id="kbe" hidden></div></div><div id="kbr"><div id="kbt"></div><div id="kbo" hidden></div><p class="say" id="kbm" role="status"></p><div id="kba"></div></div><div id="kbv" class="rv"></div>';
@@ -7624,17 +7626,18 @@ const SpP=(()=>{const C={};const FAR='https://devrebil.github.io/boardgames/';
       x.save();if(o.h){x.shadowColor='#5a2c0a66';x.shadowBlur=5;x.shadowOffsetX=5;x.shadowOffsetY=7}else{x.translate(X+w/2+3,Y+h-3);x.scale(1,.15);const g=x.createRadialGradient(0,0,w*.28,0,0,w*.56);g.addColorStop(0,'#4a210899');g.addColorStop(1,'#4a210800');x.fillStyle=g;x.beginPath();x.arc(0,0,w*.56,0,7);x.fill();x.restore();x.save()}
       x.translate(X+w/2,Y);if(o.f)x.scale(-1,1);x.drawImage(it[n],u,v,a,b,-w/2,0,w,h);x.restore()}};
   return{get,draw}})();
-GAMES.spot={...LgUI,name:'틀린그림찾기',one:'혼자 하기',line:'두 그림에서 다른 곳을 모두 찾아요',sf:2,Z:SpR,kp:'sp',nm:'찾은 곳',LV:SpR.MAX,
+GAMES.spot={...LgUI,name:'틀린그림찾기',one:'혼자 하기',line:'두 그림에서 다른 곳을 모두 찾아요',sf:3,Z:SpR,kp:'sp',nm:'찾은 곳',LV:SpR.MAX,
   opts:[{k:'way',up:1,n:'여럿이 할 때',v:[[0,'경쟁전'],[1,'스피드전']],d:0},{k:'bl',n:'컴퓨터 실력',v:[[0,'쉬움'],[1,'보통'],[2,'어려움']],d:1},{k:'rds',n:'경쟁전 그림 수',v:[[3,'3장'],[5,'5장'],[10,'10장']],d:5,if:o=>o.way!==1},{...PuT,n:'스피드전 시간',if:o=>o.way===1},{k:'lv',n:'시작 단계',v:[[0,'이어서'],[1,'1단계'],[11,'11단계'],[21,'21단계'],[31,'31단계'],[41,'41단계'],[99,'아무 단계나']],d:0}],
   /* 혼자면 단계 깨기(way 없음). 여럿이면 경쟁전(gr: 같은 그림, 먼저 찾은 사람이 가져가요)이나 스피드전(sp: 각자 다른 그림을 많이 깨기).
      물건과 다른 곳은 판마다 새로 정해요. mig: 예전 저장은 clean이 빈 칸을 채워요 */
-  mig:g=>g,
+  mig:g=>{if(g.way){g.wt??=0;g.rt??=0}return g},
   init(n,o){const lv=o.lv|0,way=n>1?o.way===1?'sp':'gr':null,p=this.past('sp'),base=lv&&lv!==99?lv:1,g={id:Math.random()*2**31|0,ph:'go',md:0,df:0,st:base,ax:0,bt:Array(n).fill(0),pl:[]};
     if(!way){g.md=lv===99||!lv&&p>=this.LV?1:0;g.st=g.md?1:I(lv||p+1,1,this.LV);this.deal(g,n);return g}
     Object.assign(g,{way,md:1,bl:I(o.bl??1,0,2)});
     if(way==='gr'){Object.assign(g,{rds:I(o.rds||5,1,10),rd:1,rnd:lv&&lv!==99?0:1});g.pl=Array.from({length:n},()=>this.blank(0));this.round(g)}
     else g.pl=Array.from({length:n},(_,i)=>{const p=this.blank(3);p.k=0;this.dealP(g,p,i);return p});
-    return g},
+    /* wt: 모두의 첫 그림이 뜰 때까지 시간과 컴퓨터를 세워 둬요. rt는 그래도 시작하는 때 */
+    Object.assign(g,{wt:1,rt:gNow()+12000});return g},
   blank:h=>({a:[],c:0,e:0,h,m:0,x:0,w:0,un:[],n:[]}),
   /* 경쟁전의 다음 그림. own[i]는 i번째 다른 곳을 가져간 사람, 없으면 -1. tl은 남은 시간, rs는 1이면 답을 보여주는 중 */
   round(g){const r=rng(g.id+g.rd*7919);g.q=SpR.mk(r()*4294967295,g.rnd?10+(r()*36|0):Math.min(this.LV,g.st+g.rd-1),this.nbg());g.own=Array(SpR.box(g.q).length).fill(-1);g.rs=0;g.tl=9e4;g.nt=gNow()+1000;g.bt.fill(0)},
@@ -7648,17 +7651,20 @@ GAMES.spot={...LgUI,name:'틀린그림찾기',one:'혼자 하기',line:'두 그�
   chip(g,i){const p=g.pl[i];return g.way==='sp'?p.k+'장':g.way?p.c+'점':p.c+'곳'},title(g){return g.way==='gr'?`${g.rd}/${g.rds}번째 그림`:g.way?'스피드전':g.md?SpR.nm(g.q):g.st+'단계'},
   result(g){if(g.way==='gr')return g.pl.map((p,i)=>({i,t:p.x?-1:p.c,x:p.c+'곳 찾음'}));if(g.way)return g.pl.map((p,i)=>({i,t:p.x?-1:p.k*100+p.c,x:p.k+'장 깸'+(p.c?` · 다음 그림 ${p.c}곳`:'')}));const T=SpR.T(g);return g.pl.map((p,i)=>({i,t:p.w?1e4:p.c*100-p.e,x:p.w?'다 찾았어요':`${p.c}/${T}곳 찾음`}))},
   rec(s){const g=s.g,p=g.pl[0];if(g.way)return{k:'m',v:null,f:v=>v,t:''};if(g.md)return{k:'r',v:p.w?this.star(p):null,f:v=>'별 '+v+'개',t:p.w?`다 찾았어요! 별 ${this.star(p)}개`:'다 못 찾았어요'};const v=p.w?g.st:g.st-1;return{k:'st',v:v||null,f:v=>v+'단계',t:p.w?'마지막 단계까지 다 찾았어요!':`${g.st}단계에서 멈췄어요`}},
-  tkey:g=>g.way==='sp'&&g.ph==='go'?'go':null,
-  sys(g,s){if(g.way==='gr'&&g.rs)return g.ph==='go'?{ms:Math.max(0,g.nt-gNow()),p:-1,a:{k:'tick'}}:null;return PuUI.sys.call(this,g,s)},
+  tkey:g=>g.way==='sp'&&g.ph==='go'&&!g.wt?'go':null,
+  start_(g){g.wt=0;delete g.ok_;g.bt.fill(0);if(g.way==='gr')g.nt=gNow()+1000},
+  resume(g){PuUI.resume.call(this,g);if(g.way&&g.ph==='go'){g.wt=1;g.rt=gNow()+12000;delete g.ok_}},
+  sys(g,s){if(g.wt&&g.ph==='go')return{ms:Math.max(0,g.rt-gNow()),p:-1,a:{k:'start'}};if(g.way==='gr'&&g.rs)return g.ph==='go'?{ms:Math.max(0,g.nt-gNow()),p:-1,a:{k:'tick'}}:null;return PuUI.sys.call(this,g,s)},
   chk(g){if(!g.way)return PuUI.chk.call(this,g);if(g.pl.every(p=>p.x===1))g.ph='done'},
   claim(g,p,k){const q=g.pl[p];g.own[k]=p;q.c++;q.m++;if(g.own.every(v=>v>=0)){g.rs=1;g.tl=3000;g.nt=gNow()+1000}},
   /* 스피드전에서 다 찾았으면 바로 다음 그림. m(누른 횟수)은 건드리지 않아요. 올리면 혼자 할 때 화면과 계산이 어긋난 줄 알아요 */
   adv(g,p,i){if(!p.w)return;p.k++;this.dealP(g,p,i)},
   act(g,p,a){if(!g.way)return PuUI.act.call(this,g,p,a);if(g.ph!=='go')return false;
+    if(g.wt){if(p===-1&&a.k==='start'){this.start_(g);return true}if(a.k==='ready'&&p>=0){(g.ok_=g.ok_||{})[p]=1;if(R.s.players.every((x,i)=>x.bot||!x.on||g.ok_[i]))this.start_(g);return true}if(a.k!=='quit'&&a.k!=='back')return false}
     if(p===-1){if(a.k==='time'&&g.way==='sp'){g.ph='done';return true}
       if(a.k==='tick'&&g.way==='gr'){g.tl-=1000;g.nt=Math.max(g.nt+1000,gNow()+200);if(g.tl<=0){if(!g.rs){g.rs=1;g.tl=3000}else if(g.rd>=g.rds){g.tl=0;g.ph='done'}else{g.rd++;this.round(g)}}return true}
       if(a.k==='bot'&&g.pl[a.i]){g.bt[a.i]=0;this.bot_(g,g.pl[a.i]);return true}return false}
-    const q=g.pl[p];if(!q||q.x===1)return false;if(a.k==='quit'){q.x=1;this.chk(g);return true}
+    const q=g.pl[p];if(!q)return false;if(a.k==='back'){if(!Rc.back(g,p))return false;q.x=0;return true}if(q.x===1)return false;if(a.k==='quit'){q.x=1;Rc.out(g,p);this.chk(g);return true}
     if(g.way==='gr'){if(a.k!=='grab'||g.rs||a.r!==g.rd||!Array.isArray(a.v))return false;const[,x,y,r]=a.v;if(![x,y,r].every(Number.isFinite))return false;
       const R_=Math.max(0,Math.min(SpR.RM,r)),k=SpR.near(g.q,x,y,R_,i=>g.own[i]>=0);if(k>=0){this.claim(g,p,k);return true}if(SpR.near(g.q,x,y,R_)>=0)return false;q.e++;q.m++;return true}
     if(a.k!=='do'||!Array.isArray(a.a)||a.a.length>40||a.m!==q.m)return false;let n=0;for(const v of a.a)if(Array.isArray(v)&&this.go_(q,v,g))n++;if(n)this.adv(g,q,p);return n>0},
@@ -7666,7 +7672,7 @@ GAMES.spot={...LgUI,name:'틀린그림찾기',one:'혼자 하기',line:'두 그�
   view:(g,i)=>({...g,bt:[],pl:g.pl.map((p,j)=>j===i?p:{...p,a:[],un:[],n:[]})}),
   clean(g,n){const way=n>1?g.way==='sp'?'sp':'gr':null,st=I(g.st,1,this.LV),q=SpR.ok(g.q)?g.q:SpR.mk(g.id,st),o={id:g.id|0,ph:g.ph==='done'?'done':'go',md:g.md?1:0,df:0,st,ax:0,bt:Array(n).fill(0)};
     o.pl=Array.from({length:n},(_,i)=>{const p=g.pl[i]||{},Q=way==='sp'?SpR.ok(p.q)?p.q:SpR.mk(g.id+i,st):q,N=SpR.box(Q).length,r={a:Array.isArray(p.a)&&p.a.length?Array.from({length:N},(_,k)=>I(p.a[k],0,2)):[],n:[],un:[],c:I(p.c,0,999),e:I(p.e,0,9999),h:I(p.h,0,3),m:I(p.m,0,99999),x:p.x?1:0,w:p.w?1:0};if(way==='sp'){r.q=Q;r.k=I(p.k,0,999)}return r});
-    if(way!=='sp')o.q=q;if(way){o.way=way;o.bl=I(g.bl??1,0,2)}
+    if(way!=='sp')o.q=q;if(way){o.way=way;o.bl=I(g.bl??1,0,2);o.wt=g.wt?1:0;o.rt=gNow()+12000}
     if(way==='gr'){const N=SpR.box(q).length;Object.assign(o,{rds:I(g.rds||5,1,10),rd:I(g.rd||1,1,10),rs:g.rs?1:0,tl:I(g.tl??9e4,0,9e4),nt:gNow()+1000,rnd:g.rnd?1:0,own:Array.from({length:N},(_,k)=>I(g.own?.[k]??-1,-1,n-1))})}
     return o},
   /* 컴퓨터가 한 곳 찾기까지 걸리는 시간. 경쟁전은 컴퓨터가 많을수록 천천히 해야 사람도 가져갈 수 있어요 */
@@ -7693,14 +7699,14 @@ GAMES.spot={...LgUI,name:'틀린그림찾기',one:'혼자 하기',line:'두 그�
     let m='';g.own.forEach((v,i)=>{if(v<0||O[i]>=0)return;this.nw=i;if(v===R.me){m='찾았어요: '+SpR.box(g.q)[i][4];buzz(12);tune([660,880],.05)}else{m=`${s.players[v].name}님이 찾았어요`;tune([440,523],.05)}});
     if(g.rs&&!this.rs_&&g.own.some(v=>v<0))m='시간이 다 됐어요. 점선이 남은 곳이에요';else if(g.rs&&!this.rs_&&g.rd<g.rds)m=(m?m+'. ':'')+'곧 다음 그림';
     this.rs_=g.rs;this.own_=g.own.slice();if(m){this.msg=m;this.mn++;this.hud(s)}},
-  async load(){const q=this.qq(),id=this.id,rd=R.cur.g.rd;this.im=0;this.bad=0;const w=$('sptw');w.classList.add('ld');this.panel('');try{const i=await SpP.get(q);if(this.id!==id||!this.l||$('sptw')!==w||R.cur?.g.rd!==rd)return;const C=w.querySelectorAll('canvas');C.forEach((c,k)=>SpP.draw(c,i,q,'ab'[k]));w.querySelectorAll('.sptp').forEach((e,k)=>e.setAttribute('aria-label',`${SpR.nm(q)} 그림 ${k+1}`));this.im=1;w.classList.remove('ld');this.hud(R.cur);}
+  async load(){const q=this.qq(),id=this.id,rd=R.cur.g.rd;this.im=0;this.bad=0;const w=$('sptw');w.classList.add('ld');this.panel('');try{const i=await SpP.get(q);if(this.id!==id||!this.l||$('sptw')!==w||R.cur?.g.rd!==rd)return;const C=w.querySelectorAll('canvas');C.forEach((c,k)=>SpP.draw(c,i,q,'ab'[k]));w.querySelectorAll('.sptp').forEach((e,k)=>e.setAttribute('aria-label',`${SpR.nm(q)} 그림 ${k+1}`));this.im=1;w.classList.remove('ld');this.hud(R.cur);if(R.cur.g.wt)R.send({k:'ready'});}
     catch(e){if(this.id!==id||!this.l)return;console.error('틀린그림 그림 받기 실패',e);this.bad=1;this.hud(R.cur)}},
   /* 손가락 하나로 눌렀다 떼면 찾기. 끌거나 두 손가락을 대면 아무 일도 없어요 */
   wiresp(w){w.onpointerdown=e=>{const p=e.target.closest?.('.sptl');if(!this.im||R.cur?.pz)return;e.preventDefault();this.P.set(e.pointerId,{e:p,x:e.clientX,y:e.clientY,mv:this.P.size>0});if(this.P.size>1)for(const q of this.P.values())q.mv=1;try{w.setPointerCapture(e.pointerId)}catch(_){}};
     w.onpointermove=e=>{const o=this.P.get(e.pointerId);if(o&&Math.hypot(e.clientX-o.x,e.clientY-o.y)>14)o.mv=1};
     w.onpointerup=e=>{const o=this.P.get(e.pointerId);this.P.delete(e.pointerId);if(!o||o.mv||!o.e)return;const r=o.e.getBoundingClientRect();this.hit((o.x-r.left)/r.width,(o.y-r.top)/r.height)};w.onpointercancel=e=>this.P.delete(e.pointerId)},
   /* 누른 자리(그림 너비와 높이에 대한 비율)를 그림 속 자리로. 손가락 굵기 18px만큼은 봐줘요 */
-  hit(fx,fy){if(!this.on()||!this.im||this.held())return;const v=['t',Math.round(fx*SpR.W),Math.round(fy*SpR.H),Math.round(18*SpR.W/this.pw)],g=R.cur.g;if(g.way!=='gr')return this.did(this.go(v));
+  hit(fx,fy){if(!this.on()||!this.im||this.held()||R.cur.g.wt)return;const v=['t',Math.round(fx*SpR.W),Math.round(fy*SpR.H),Math.round(18*SpR.W/this.pw)],g=R.cur.g;if(g.way!=='gr')return this.did(this.go(v));
     /* 경쟁전은 누가 먼저인지 방장이 정해요. 틀린 건 바로 알 수 있어요 */
     if(g.rs)return;const[,x,y,r]=v,r_=Math.min(SpR.RM,r);if(SpR.near(g.q,x,y,r_,i=>g.own[i]>=0)<0){if(SpR.near(g.q,x,y,r_)>=0){this.msg='이미 가져간 곳이에요';this.mn++;return this.hud(R.cur)}this.bad_(x,y);this.mn++;this.hud(R.cur)}R.send({k:'grab',r:g.rd,v})},
   /* 틀렸을 때. 여럿이면 3초 쉬어요 */
@@ -7730,6 +7736,7 @@ GAMES.spot={...LgUI,name:'틀린그림찾기',one:'혼자 하기',line:'두 그�
   rules:()=>{const f=(x,b)=>`<g transform="translate(${x} 0)"><rect x="2" y="2" width="140" height="104" rx="8" fill="#cfeaf7" stroke="#06292d" stroke-width="3"/><path d="M3 78h138v20q0 7-7 7H10q-7 0-7-7z" fill="#8fca73"/><path d="M28 80V52l22-18 22 18v28z" fill="#fff3d6" stroke="#06292d" stroke-width="2.500"/><path d="M22 55l28-24 28 24" fill="none" stroke="${b?'#2f7fe0':'#d8432f'}" stroke-width="7"/><rect x="44" y="60" width="13" height="20" fill="#8a5426"/><circle cx="112" cy="26" r="11" fill="#ffd23f"/>${b?'':'<path d="M108 80V62" stroke="#7a4b22" stroke-width="5"/><circle cx="108" cy="54" r="13" fill="#4c9a4a"/>'}${b!==1?'':'<ellipse cx="50" cy="42" rx="35" ry="19" fill="none" stroke="#e0342b" stroke-width="3"/>'}</g>`;return`<p>두 그림은 거의 똑같지만 <b>다섯~여덟 군데</b>가 달라요. 다른 곳을 찾아서 <b>어느 그림이든</b> 눌러요.</p>${fig(`<svg viewBox="0 0 296 108" class="kbg">${f(0,0)}${f(150,1)}</svg>`,'지붕 색이 달라요. 나무도 하나 사라졌어요. 맞게 누르면 두 그림에 동그라미가 생겨요.')}<p>물건이 없어지거나 다른 물건으로 바뀌어요. 단계가 오르면 <b>색, 방향, 크기</b>만 살짝 달라지기도 해요.</p><p>물건 놓인 자리와 다른 곳은 <b>할 때마다 새로</b> 정해져요.</p><p>혼자 하면 시간제한이 없어요. 다 찾으면 다음 단계로 가요. <b>힌트</b>는 한 군데를 노란 동그라미로 찾아 줘요. 틀린 횟수와 힌트가 적을수록 별을 많이 받아요.</p><h3>경쟁전</h3><p>모두 <b>같은 그림</b>을 봐요. 한 곳을 <b>먼저 찾은 사람</b>이 자기 색 동그라미를 치고 1점을 가져가요. 한 장에 90초이고, 정한 장수를 마치면 점수가 많은 사람이 이겨요. 힌트는 없어요.</p><h3>스피드전</h3><p>각자 <b>다른 그림</b>을 풀어요. 다 찾으면 바로 다음 그림이에요. 시간 안에 <b>더 많이 깬 사람</b>이 이겨요. 힌트는 모두 합쳐 세 번이에요.</p><p>여럿이 할 때 똑같은 곳을 잘못 누르면 3초 쉬어요. <b>팀전</b>은 팀원 점수를 더해요.</p>`}
 };
 XI.spot=()=>{const f=(x,b)=>`<g transform="translate(${x} 0)"><rect x="0" y="9" width="50" height="54" rx="6" fill="#d5eefa"/><path d="M0 46h50v11q0 6-6 6H6q-6 0-6-6z" fill="#8fca73"/><path d="M10 50V34l12-10 12 10v16z" fill="#fff3d6" stroke="#06292d" stroke-width="2"/><path d="M7 35l15-13 15 13" fill="none" stroke="${b?'#2f7fe0':'#d8432f'}" stroke-width="5"/><circle cx="41" cy="19" r="5" fill="#ffd23f"/></g>`;return IC('#e58a3c',f(7,0)+f(63,1)+'<ellipse cx="85" cy="30" rx="21" ry="13" fill="none" stroke="#e0342b" stroke-width="3.500"/>')};
+{const hud=GAMES.spot.hud;GAMES.spot.hud=function(s){hud.call(this,s);if(s.g.wt&&s.phase==='play'&&$('kbm'))$('kbm').textContent='그림을 다 받으면 시작해요'}}
 /* ═════════ 눈싸움: 해 질 녘 얼음 호수 ═════════
    사방에서 몰려오는 적을 피해 7분을 버티고 해넘이 왕을 잡아요. 눈덩이는 저절로 나가고, 달리면 눈벽이 쌓여요.
    방장 화면에서 1초에 30번 계산해요. 판은 반지름 24m 원. 앞은 +z, 방향 a는 atan2(x,z)
@@ -8560,7 +8567,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-VER=96,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+VER=97,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
@@ -8583,7 +8590,7 @@ const R={mode:null,s:null,cur:null,me:0,who:0,ids:[],gone:[],ban:new Set(),okd:n
   act(p,a){const s=this.s;if(!s||s.phase!=='play'||s.pz||!a||typeof a!=='object')return false;const G=GAMES[s.game];if(!G.act(s.g,p,a))return false;clearTimeout(this.at);Tm.turn(s);if(G.over(s.g)||Tm.wiped(s)){s.phase='end';if(s.tm)Tm.win(s);else{const L=G.result(s.g),m=Math.max(...L.map(r=>r.t));if(L.length>1&&L.some(r=>r.t<m))L.forEach(r=>{if(r.t===m){const P=s.players[r.i];P.w=(P.w||0)+1}})}Pt.score(s)}this.push();return true},
   /* i번 사람에게 보여줄 상태: 숨긴 주사위 같은 비밀은 여기서 가려요 */
   pub(i){const s=this.s,G=GAMES[s.game];i=Tm.seat(s,i);return clone({...s,left:this.dl&&s.phase==='play'?Math.max(0,this.dl-gNow()):0,g:s.g&&G.view?G.view(s.g,i):s.g,...Pt.out(s)})},
-  push(){Tm.fix(this.s);Tm.sync(this.s);Pt.fix(this.s);const s=this.s,G=GAMES[s.game],k=s.phase==='play'?G.tkey(s.g):null,t=s.opt.time;s.v++;if(s.phase!=='lobby')LP.note(s);if(!t||k==null){this.dl=0;this.tk=k}else if(k!==this.tk){this.tk=k;/* 공이 구르는 동안은 시간을 안 재요 */this.dl=gNow()+t*1000+1500+(G.lead?.(s.g)||0)}
+  push(){Tm.fix(this.s);Tm.sync(this.s);Pt.fix(this.s);const s=this.s,G=GAMES[s.game],k=s.phase==='play'?G.tkey(s.g):null,t=s.opt.time;s.v++;if(s.phase!=='lobby')LP.note(s);if(!t||k==null){this.dl=0;this.tk=k}else if(k!==this.tk){this.tk=k;/* 공이 구르는 동안은 시간을 안 재요 */this.dl=gNow()+t*1000+1500+(G.lead?.(s.g)||0);/* 이어하기: 판 전체 시간은 남은 만큼만 */if(k==='go'&&s.tleft?.rn===s.rn&&s.tleft.ms>0)this.dl=Math.min(this.dl,gNow()+s.tleft.ms+600)}if(k==='go'&&this.dl)s.tleft={rn:s.rn,ms:this.dl-gNow()};
     if(this.mode==='host')Net.cast();if(!Sv.now(Sv.wrap(Pt.keep({mode:this.mode,s,me:this.me,who:this.who,ids:this.ids,code:this.code}))))Sv.full(s);this.take(this.pub(this.who),Tm.seat(s,this.who))},
   take(s,me){Pz.set(s);Aw.note(s);Dg.st(s);s._me=me;s.until=s.left?gPerf()+s.left:0;this.q.push(s);this.drain()},
   async drain(){if(this.draining)return;this.draining=true;try{while(this.q.length){if(this.q.length>5)this.q.splice(0,this.q.length-1);const n=this.q.shift(),p=this.cur,G=GAMES[n.game];this.cur=n;if(n._me!=null)this.me=n._me;
@@ -8633,10 +8640,13 @@ const R={mode:null,s:null,cur:null,me:0,who:0,ids:[],gone:[],ban:new Set(),okd:n
     const hp=m==='host'&&!lb,b=hp?[['계속하기',0,1,'하던 게임으로 돌아가요'],['다른 게임 고르기','l',0,Co.ok(this.s)?'모두 대기실로 가요. 하던 게임은 저장돼서 이어할 수 있어요':'이 판을 그만두고 모두 대기실로 가요'],['방 나가기','x',0,i>=0?`내가 방장이라 ${Tm.pp(this.s)[i].name}님이 방장이 돼요`:'내가 방장이라 방이 닫혀요. 이어하기로 다시 열 수 있어요']]:[['계속 있기',0],['나가기','x',1]];const r=await ask(hp?'<h2>어떻게 할까요?</h2>':`<h2>${lb?'방에서 나갈까요?':'나갈까요?'}</h2><p>${t}</p>`,b);if(this.mode!==m)return;if(r==='l')this.toLobby();else if(r==='x')this.out(m!=='guest'&&!lb&&this.s?.phase!=='end')},
   /* 자리를 비운 사이 다른 사람이 방장이 됐으면 손님으로 돌아가요 */
   async demote(){const c=this.code,v=Sv.cur(),rid=this.s?.rid;this.leave(true);toast('자리를 비운 사이 다른 친구가 방장이 됐어요. 다시 들어가는 중이에요');await nap(400);try{await Net.join(c,name()==='나'?'게스트':name(),{back:1,rid});Sv.drop()}catch(e){console.warn(e);/* 남의 방이 이 번호를 쓰는 중이면 하던 게임은 새 번호로 다시 열어요 */if(e.other&&v?.s){toast('쓰던 코드를 다른 방이 쓰고 있어서 새 코드로 열어요');return openRoom({...v,code:'',t2:1})}toast(e.message)}},
-  leave(keep){TVo.stop();if(!keep)Sv.drop();const bl=this.bail;this.bail=null;/* 치워진 장면을 기다리며 멈추지 않게 */if(bl)setTimeout(bl,700);store.del('last');store.del('hl');clearTimeout(this.at);Sig.off();Dg.end();Pz.off();Pt.off();Net.stop();this.unmount();Intro.open_=false;Intro.k=null;Object.assign(this,{mode:null,hk:null,s:null,cur:null,who:0,vn:0,ban:new Set(),okd:new Set(),past:[],ids:[],gone:[],q:[],busy:false,code:'',tk:null,dl:0});if(dlg.open)dlg.close();$('play').hidden=$('lobby').hidden=true;$('home').hidden=false;Tray.ok&&Tray.hide();home();scrollTo(0,0)}
+  /* 나가거나 화면을 덮을 때, 판 전체 시간이 얼마 남았는지 한 번 더 적어요 */
+  stash(){const s=this.s;if(this.mode==='guest'||!this.dl||this.tk!=='go'||s?.phase!=='play')return;s.tleft={rn:s.rn,ms:this.dl-gNow()};Sv.now(Sv.wrap(Pt.keep({mode:this.mode,s,me:this.me,who:this.who,ids:this.ids,code:this.code})))},
+  leave(keep){if(keep)this.stash();TVo.stop();if(!keep)Sv.drop();const bl=this.bail;this.bail=null;/* 치워진 장면을 기다리며 멈추지 않게 */if(bl)setTimeout(bl,700);store.del('last');store.del('hl');clearTimeout(this.at);Sig.off();Dg.end();Pz.off();Pt.off();Net.stop();this.unmount();Intro.open_=false;Intro.k=null;Object.assign(this,{mode:null,hk:null,s:null,cur:null,who:0,vn:0,ban:new Set(),okd:new Set(),past:[],ids:[],gone:[],q:[],busy:false,code:'',tk:null,dl:0});if(dlg.open)dlg.close();$('play').hidden=$('lobby').hidden=true;$('home').hidden=false;Tray.ok&&Tray.hide();home();scrollTo(0,0)}
 };
 let tock=-1;const clock=()=>{const s=R.cur,c=$('clock'),u=s&&s.phase==='play'&&s.until;c.hidden=!u;if(!u)return;const n=Math.max(0,Math.ceil((s.until-gPerf())/1000));c.textContent=Math.min(n,s.opt.time)+'초';c.classList.toggle('hot',n<=10);if(n<=5&&n!==tock&&n>0&&R.G().turn(s.g)===R.me)tune([880]);tock=n};setInterval(clock,250);
 $('chips').onclick=e=>{const b=e.target.closest('[data-p]'),G=R.cur&&R.G();if(!b)return;if(G.onChip){G.onChip(+b.dataset.p);R.show(R.busy)}else Board.show(+b.dataset.p)};
+addEventListener('pagehide',()=>R.stash());document.addEventListener('visibilitychange',()=>{if(document.hidden)R.stash()});
 
 /* ───────── 점수판 ─────────
    게임마다 board(s,me)가 사람별 카드와 표를 돌려줘요. 화면에 이미 받은 정보만 쓰니까 숨긴 패는 나올 수 없어요. */
@@ -8894,7 +8904,7 @@ const Net=(()=>{
             else if(m.t==='state'){try{const s=m.s,G=GAMES[s.game];if(!G)return;/* 같은 줄로 온 것 중 앞 판이나 앞 상태는 버려요 */const hw=c.hw_,rn=s.rn|0,v=s.v|0;if(hw&&hw[0]===s.rid&&(rn<hw[1]||rn===hw[1]&&v<hw[2]))return Dg.old();c.hw_=[s.rid,rn,v];Dg.rx();const pc=L=>L.slice(0,6).map(p=>({w:p.w|0,name:nm(p.name)||'손님',bot:!!p.bot,on:!!p.on,aw:p.aw?1:0,tm:p.tm?1:0,rdy:p.rdy?1:0,...Pt.who(p)})),pl=pc(s.players),pq=Array.isArray(s.ppl)&&s.ppl.length?pc(s.ppl):null,tm=Tm.clean(s,pq);
                 R.who=Math.max(0,Math.min((pq||pl).length-1,m.you|0));if(!joined){unw();joined=true;R.mode='guest';R.code=code;ok();setTimeout(()=>{if(up&&R.mode==='guest')send(up,{t:'spd',v:Spd()})},900)}
                 if(dlg.open&&s.phase!=='end'&&R.cur?.phase==='end')dlg.close();
-                const S0={...tm,...Pt.clean(s),rn:Math.max(0,Math.min(1e6,s.rn|0)),rid:ridOf(s.rid),hw:Math.max(0,s.hw|0),game:s.game,how:s.how?1:0,pz:Math.max(-1,Math.min(6,s.pz|0)),pw:Array.isArray(s.pw)?s.pw.slice(0,6).map(x=>Math.max(0,Math.min(5,x|0))):null,lp:LP.clean(s.lp,pl.length),opt:optOf(s.game,s.opt),left:Math.max(0,Math.min(1e6,+s.left||0)),phase:['lobby','play','end'].includes(s.phase)?s.phase:'lobby',v:s.v|0,players:pl,g:s.g?G.clean(s.g,pl.length):null};flush(S0);R.take(S0,Tm.seat(tm,R.who));if(rd_){rd_=0;redo()}}catch(e){console.error('받은 데이터 오류',e)}}});
+                const S0={...tm,...Pt.clean(s),rn:Math.max(0,Math.min(1e6,s.rn|0)),rid:ridOf(s.rid),hw:Math.max(0,s.hw|0),game:s.game,how:s.how?1:0,pz:Math.max(-1,Math.min(6,s.pz|0)),pw:Array.isArray(s.pw)?s.pw.slice(0,6).map(x=>Math.max(0,Math.min(5,x|0))):null,lp:LP.clean(s.lp,pl.length),opt:optOf(s.game,s.opt),left:Math.max(0,Math.min(1e6,+s.left||0)),phase:['lobby','play','end'].includes(s.phase)?s.phase:'lobby',v:s.v|0,players:pl,g:s.g?G.clean(s.g,pl.length):null};if(S0.g&&s.g.gq)S0.g.gq=Object.fromEntries(pl.map((_,i)=>i).filter(i=>s.g.gq[i]).map(i=>[i,1]));if(s.tleft)S0.tleft={rn:s.tleft.rn|0,ms:Math.max(0,Math.min(36e5,s.tleft.ms|0))};flush(S0);R.take(S0,Tm.seat(tm,R.who));if(rd_){rd_=0;redo()}}catch(e){console.error('받은 데이터 오류',e)}}});
           c.on('close',()=>{if(c!==cc)return;if(joined)Dg.log('끊김: 방장 줄이 닫힘',why(c));up=null;if(wtg)return fail(new Error('방장과 연결이 끊겼어요. 다시 해주세요.'));/* 첫 번째는 바로 */if(joined)lost('줄이 닫힘',df?2500:400)})};
       dial();const dead=()=>{if(my!==gen||joined)return;if(wait_t>Date['now']())return setTimeout(dead,3000);if(wait_t)wait_t=0;fail(new Error(jer?`중개 서버에 연결하지 못했어요. 와이파이와 데이터를 바꿔 보거나 잠시 뒤 다시 해주세요. (${jer})`:'연결이 안 돼요. 방장 화면이 켜져 있는지 보고, 안 되면 다른 와이파이나 데이터로 바꿔서 해보세요.'))};setTimeout(dead,op.back?9000:25000);
       clearInterval(beat);beat=setInterval(()=>{if(!joined)return;send(up,{t:'ping',s:Date['now'](),r:Sig.ms,h:document.hidden?1:0});/* 시간이 아니라 대답이 없었던 횟수로 판정해요. 내 폰이 버벅여서 멈춘 시간은 한 번으로만 쳐요 */const n=Date['now']();if(pg>=lps)miss=0;else miss++;lps=n;if(up)Sig.miss(miss);if(up&&miss>=4)$('turnTxt').textContent='방장을 기다리는 중';if(up&&miss>=6){miss=0;want('여섯 번 연속 대답 없음',0)}else if(!up&&(st==='idle'||st==='ok')){to('idle');want('줄이 없음',0)}/* 게임은 멀쩡한데 중개 서버만 끊겼으면 조용히 다시 붙기 */if(up&&up.open&&peer&&!peer.destroyed&&peer.disconnected&&n>hb){hb=n+12000;try{peer.reconnect();look(peer)}catch(e){console.warn(e)}}},4000)})}
