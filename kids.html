@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v105-->
+<html lang="ko"><!--v106-->
 <head>
 <meta charset="utf-8">
 <title>어린이 보드게임</title>
@@ -8806,7 +8806,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-VER=105,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+VER=106,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
@@ -9720,6 +9720,650 @@ document.querySelector('#home .pic').insertAdjacentHTML('beforeend','<button id=
 
 window.__yc={TaR,TaQ,SpR,SpQ,SpP,SuR,CtR,SuQ,Kb,BfR,SaR,BkR,BkU,PuUI,TVo,HwPx,Co,BoSnd,HwSn,HwPu,HwPile,Hw,HwC,ChR,JgR,BdR,BrRun,Brain,Brd3,EG,Eg,Intro,Pt,St,ToS,ToB,ToA,ToZ,CoopSix,Talk,Sv,GL,Sig,Pz,Dg,Clk,BuE,BuD,HOW,Inf,HGL,HGO,SvS,MjA,Sn3,GgE,SwE,JlE,Sw3,Jl3,TuS,Tu3,Bj3,CuP,CuR,Cu3,Cu2,BoP,BoR,Bo3,Halli3,LW,Tm,Map3,MC,Roach3,Ham3,Shake,combo,lmk,CU,peg,PlPhy,Pl3,PlTex,Wide,PLR,PLN,P3,R,Net,GAMES,pts,Tray,OM};
 }
+</script>
+
+<!-- ═════════ 🏆 명예의 전당 (boardgames-rank API 연동 모듈 · v106) ═════════
+     기존 게임 로직·레이아웃은 건드리지 않고, 따로 붙는 CSS + JS 블록이에요.
+     · 게임 설정 창(#dlg.setup)과 게임 설명 창(#dlg.how)에 [🏆 명예의 전당] 버튼을 넣어요.
+     · 게임이 끝난 결과 창에 [🏆 기록 등록] 버튼을 넣어요(자동으로 값을 채워 줌).
+     · API 문서: work/boardgames-rank/README_API.md (GET /api/rank · POST /api/score) -->
+<style id="hofCss">
+#dlg .hof-launch{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;letter-spacing:-.01em}
+#dlg .row .hof-how{flex:1 0 100%;min-height:48px;margin:0;font-size:15px}
+#dlg .row .hof-end{background:#fff3c4}
+#dlg .row .hof-end small{display:block;font-size:13px;font-weight:500;opacity:.75;margin-top:2px}
+#hofDlg{padding:0;width:min(460px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:92vh;border-radius:22px;background:var(--paper);color:var(--ink);overflow:hidden}
+#hofDlg[open]{display:flex}
+#hofDlg .hof-wrap{display:flex;flex-direction:column;width:100%;max-height:92vh;min-height:0}
+#hofDlg .hof-head{display:flex;align-items:center;gap:10px;padding:16px 16px 4px;flex:none}
+#hofDlg .hof-head h2{font-size:22px;margin:0;flex:1;font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.15}
+#hofDlg .hof-x{flex:none;width:40px;min-height:40px;padding:0;font-size:24px;border-radius:50%;background:var(--soft);line-height:1}
+#hofDlg .hof-game{padding:0 16px 8px;font-size:13px;color:var(--mut);flex:none}
+#hofDlg .hof-game b{color:var(--ink);font-size:18px;font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400}
+#hofDlg .hof-tabs{display:flex;gap:6px;padding:0 16px 6px;flex:none}
+#hofDlg .hof-tabs button{flex:1;min-height:44px;padding:0 8px;border-radius:12px;background:var(--soft);font-weight:700;font-size:15px}
+#hofDlg .hof-tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+#hofDlg .hof-sub{padding:0 16px 8px;font-size:13px;color:var(--mut);flex:none}
+#hofDlg .hof-body{overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:10px;min-height:0;-webkit-overflow-scrolling:touch}
+#hofDlg .hof-grp{background:var(--soft);border-radius:12px;padding:0 10px;font-size:14px;flex:none}
+#hofDlg .hof-grp summary{cursor:pointer;padding:9px 2px;color:var(--mut);font-weight:600}
+#hofDlg .hof-grp[open] summary{padding-bottom:2px}
+#hofDlg .hof-grp-row{display:flex;gap:6px;padding:6px 0 4px}
+#hofDlg .hof-grp-row input{flex:1;min-width:0}
+#hofDlg .hof-grp-row button{min-height:44px;padding:0 14px;background:var(--sun);font-weight:700;flex:none;border-radius:10px}
+#hofDlg .hof-grp-note{margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--mut)}
+#hofDlg input{margin:0;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;font:inherit;font-size:16px;min-height:46px}
+#hofDlg input:focus{outline:2px solid var(--ink);outline-offset:-1px}
+#hofDlg .hof-list{list-style:none;margin:0;padding:6px;display:flex;flex-direction:column;gap:4px;background:var(--soft);border-radius:14px}
+#hofDlg .hof-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;border-radius:10px;background:var(--paper)}
+#hofDlg .hof-row.top{background:#fff6cf}
+#hofDlg .hof-rk{font-weight:700;font-size:16px;text-align:center;white-space:nowrap}
+#hofDlg .hof-nm{min-width:0}
+#hofDlg .hof-nm b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hofDlg .hof-nm small{display:block;font-size:12px;color:var(--mut)}
+#hofDlg .hof-vl{font-weight:700;font-size:16px;text-align:right;white-space:nowrap}
+#hofDlg .hof-new{outline:3px solid var(--sun);outline-offset:-3px;animation:hofFlash 1.4s both}
+@keyframes hofFlash{0%,45%{background:var(--sun)}100%{background:var(--paper)}}
+#hofDlg .hof-state{list-style:none;padding:20px 10px;text-align:center;color:var(--mut);font-size:15px;line-height:1.6}
+#hofDlg .hof-state small{display:block;font-size:12.5px;margin-top:4px}
+#hofDlg .hof-state button{margin-top:10px;background:var(--paper);min-height:42px;padding:0 16px;font-weight:600}
+#hofDlg .hof-count{margin:0;font-size:12px;color:var(--mut);text-align:right;padding:0 2px;min-height:0}
+#hofDlg .hof-count:empty{display:none}
+#hofDlg .hof-reg{background:var(--soft);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#hofDlg .hof-reg h3{font-size:16px;margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#hofDlg .hof-reg h3 small{font-weight:500;font-size:12px;color:#8a6a00;background:#ffec9e;border-radius:99px;padding:1px 8px}
+#hofDlg .hof-f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600;margin:0}
+#hofDlg .hof-f small{font-weight:400;font-size:12px}
+#hofDlg .hof-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#hofDlg .hof-send{min-height:50px;padding:0 16px;border-radius:12px;background:var(--sun);font-weight:700;font-size:16px}
+#hofDlg .hof-send:disabled{opacity:.55}
+#hofDlg .hof-msg{margin:0;font-size:13.5px;line-height:1.45;min-height:0;color:var(--ink);word-break:break-word}
+#hofDlg .hof-msg.ok{color:#0d6a3c;font-weight:600}
+#hofDlg .hof-msg.err{color:#b0341f;font-weight:600}
+@media (max-width:380px){#hofDlg .hof-2{grid-template-columns:1fr}}
+</style>
+<script id="hofJs">
+(() => {
+'use strict';
+try {
+  if (window.__HOF__) return;
+  const API = 'https://boardgames-rank.rebil85.workers.dev';
+  const NICK_MAX = 16, GROUP_RE = /^[a-z0-9_-]{1,16}$/;
+  const CTRL_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g;
+  const LS_NICK = 'hof.nick', LS_GROUP = 'hof.group';
+  const el = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  /* ───────── 게임별 기록 방식 테이블 ─────────
+     solo  : '혼자 하기'(컴퓨터 대결 포함) 랭킹의 metric
+     multi : '친구전'(방 코드 대전) 랭킹의 metric
+     ex(c) : 게임이 끝난 순간의 상태에서 기록을 뽑아 주는 함수. 못 뽑으면 null → 직접 입력.
+       c = { game, mode, g(게임 상태), s, rk(결과 정렬), mine(내 결과), won, draw, human(사람 상대 있음), elapsed(판 시작부터 걸린 ms) } */
+  const RANK_TABLE = {
+    /* ── 점수형: solo / score (높을수록 좋아요) ── */
+    yacht:   { solo: 'score',   ex: c => c.mine.t },                                  // 야호 주사위 — 점수표 합계
+    pl:      { solo: 'score',   ex: c => c.g.v && c.g.v[0] },                         // 행성 키우기
+    blok:    { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 젤리 블록
+    trio:    { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 세트 찾기
+    chosung: { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 초성 맞추기
+    ninja:   { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 닌자 맞추기
+    hat:     { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 모자 속 꽃 찾기
+    two:     { solo: 'score',   ex: c => c.g.pl && c.g.pl[0] && c.g.pl[0].s },         // 숫자 합치기
+    frog:    { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 개구리 한붓그리기
+    /* ── 단계+시간형: solo / stage (단계 높은 순 → 같은 단계면 빠른 시간 순). value = 걸린 ms ── */
+    spot:    { solo: 'stage',   ex: c => { const g = c.g, p = g.pl && g.pl[0]; if (!p || g.way || g.md) return null; const st = p.w ? g.st : g.st - 1; return st >= 1 ? { stage: st, value: c.elapsed } : null; } },   // 틀린그림찾기(혼자 단계 깨기)
+    ham:     { solo: 'stage',   ex: c => { const g = c.g; if (!g.md) return null; const st = (g.sc && g.sc[0]) | 0; if (st < 1) return null; const tm = (g.tm && g.tm[0]) || c.elapsed; return { stage: st, value: tm }; } }, // 햄스터를 찾아라(놓치면 탈락)
+    sach:    { solo: 'stage',   ex: c => { const g = c.g, p = g.pl && g.pl[0]; if (!p || g.md !== 0) return null; const st = p.w ? g.st : g.st - 1; return st >= 1 ? { stage: st, value: c.elapsed } : null; } },          // 사천성(단계 깨기)
+    tang:    { solo: 'stage',   ex: c => { const g = c.g, p = g.pl && g.pl[0]; if (!p || g.way) return null; const st = p.w ? g.st : g.st - 1; return st >= 1 ? { stage: st, value: c.elapsed } : null; } },                  // 칠교놀이(혼자 단계)
+    /* ── 시간형: solo / time_ms (빠를수록 좋아요) ── */
+    tap:     { solo: 'time_ms', ex: c => { const g = c.g; if (g.inf) return null; const ms = g.dn && g.dn[0]; return ms > 0 ? { value: ms } : null; } },                 // 1부터 25까지(25/50까지)
+    doble:   { solo: 'time_ms', ex: c => { const g = c.g; return (g.ph === 'done' || g.lf === 0) && g.ms > 0 ? { value: g.ms } : null; } },                              // 그림 하나
+    slid:    { solo: 'time_ms', ex: c => { const g = c.g; return g.hist && g.hist.length && g.hist.every(h => h[0]) && g.tt > 0 ? { value: g.tt } : null; } },           // 색깔 밀기 레이스(모든 판 성공)
+    word:    { solo: 'time_ms', ex: c => { const g = c.g; return g.rds === 1 && g.dn && g.dn[0] > 0 ? { value: g.dn[0] } : null; } },                                     // 단어 맞히기(1문제)
+    ball:    { solo: 'time_ms', ex: c => { const g = c.g; return g.rds === 1 && g.dn && g.dn[0] > 0 ? { value: g.dn[0] } : null; } },                                     // 숫자 야구(1문제)
+    /* ── 친구전 승수형: multi / wins (이길 때마다 value 1, 닉네임별 자동 합산) ── */
+    omok:    { multi: 'wins' },   // 오목
+    chess:   { multi: 'wins' },   // 체스
+    janggi:  { multi: 'wins' },   // 장기
+    baduk:   { multi: 'wins' },   // 바둑
+    davin:   { multi: 'wins' },   // 비밀 숫자
+    alk:     { multi: 'wins' },   // 알까기
+    clue:    { multi: 'wins' },   // 사라진 왕관
+    one:     { multi: 'wins' },   // 원카드
+    bug:     { multi: 'wins' },   // 벌레 포커
+    marble:  { multi: 'wins' },   // 세계 한 바퀴
+    laby:    { multi: 'wins' }    // 움직이는 미로
+  };
+  const METRIC_INFO = {
+    score:   { hint: '점수가 높을수록 위로 올라가요' },
+    time_ms: { hint: '걸린 시간이 짧을수록 위로 올라가요' },
+    stage:   { hint: '단계가 높을수록 · 같은 단계면 빨리 깬 순서예요' },
+    wins:    { hint: '이길 때마다 1승씩 닉네임에 쌓여요' }
+  };
+  const GAME_RE = /^[a-z0-9_-]{1,64}$/;
+
+  function metricFor(game, mode) {
+    const cfg = RANK_TABLE[game] || {};
+    return mode === 'multi' ? (cfg.multi || 'wins') : (cfg.solo || 'score');
+  }
+  function defaultMode(game) {
+    try {
+      const cfg = RANK_TABLE[game] || {};
+      if (cfg.solo) return 'solo';
+      if (cfg.multi) return 'multi';
+      const G = window.__yc && window.__yc.GAMES && window.__yc.GAMES[game];
+      return G && G.solo ? 'solo' : 'multi';
+    } catch (e) { return 'solo'; }
+  }
+  function gameName(game) {
+    try { const G = window.__yc.GAMES[game]; return (G && G.name) || game; } catch (e) { return game; }
+  }
+
+  /* ───────── 표시용 포맷 ───────── */
+  function fmtTime(ms) {
+    ms = Number(ms) || 0;
+    if (ms >= 60000) {
+      const m = Math.floor(ms / 60000), s = (ms % 60000) / 1000;
+      return m + '분' + (s ? ' ' + s.toFixed(1) + '초' : '');
+    }
+    return (ms / 1000).toFixed(2) + '초';
+  }
+  function fmtValue(metric, item) {
+    const v = Number(item && item.value) || 0;
+    if (metric === 'time_ms') return fmtTime(v);
+    if (metric === 'stage') {
+      const st = item && item.stage != null ? item.stage : null;
+      return (st != null ? st + '단계 · ' : '') + fmtTime(v);
+    }
+    if (metric === 'wins') return v.toLocaleString('ko-KR') + '승';
+    return v.toLocaleString('ko-KR') + '점';
+  }
+  function fmtDate(t) {
+    const d = new Date(Number(t) || 0);
+    if (isNaN(d.getTime())) return '';
+    const p = n => (n < 10 ? '0' : '') + n;
+    return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
+  }
+  function secStr(ms) { try { return String(+(Math.round(Number(ms)) / 1000).toFixed(2)); } catch (e) { return ''; } }
+  function cleanNick(raw) {
+    try { return String(raw == null ? '' : raw).normalize('NFKC').replace(CTRL_RE, ' ').replace(/\s+/g, ' ').trim(); }
+    catch (e) { return String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim(); }
+  }
+  function numOf(v) {
+    const t = String(v == null ? '' : v).trim().replace(/,/g, '');
+    if (t === '') return null;
+    const n = Number(t);
+    return isFinite(n) ? n : null;
+  }
+
+  /* ───────── 상태 ───────── */
+  const S = { game: '', mode: 'solo', metric: 'score', group: '', prefill: null, items: null, total: 0,
+              loading: false, error: '', highlight: 0, busy: false, cool: 0, coolT: null };
+  let reqSeq = 0, abortCtl = null;
+
+  /* ───────── 모달 만들기 ───────── */
+  function ensureDialog() {
+    let d = el('hofDlg');
+    if (d) return d;
+    d = document.createElement('dialog');
+    d.id = 'hofDlg';
+    d.setAttribute('aria-label', '명예의 전당');
+    d.innerHTML = `<div class="hof-wrap">
+  <div class="hof-head"><h2>🏆 명예의 전당</h2><button type="button" class="hof-x" id="hofX" aria-label="닫기">×</button></div>
+  <div class="hof-game" id="hofGame"></div>
+  <div class="hof-tabs" role="tablist" aria-label="모드 고르기">
+    <button type="button" role="tab" id="hofTabSolo" data-hof-mode="solo" aria-pressed="true">혼자 하기</button>
+    <button type="button" role="tab" id="hofTabMulti" data-hof-mode="multi" aria-pressed="false">친구전</button>
+  </div>
+  <div class="hof-sub" id="hofSub"></div>
+  <div class="hof-body" id="hofBody">
+    <details class="hof-grp" id="hofGrpBox">
+      <summary>모임 코드로 좁히기 (선택)</summary>
+      <div class="hof-grp-row"><input id="hofGroup" maxlength="16" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: family1"><button type="button" id="hofGroupGo">적용</button></div>
+      <p class="hof-grp-note">비워 두면 전체 공개 순위예요. 코드를 넣으면 같은 코드를 쓴 사람끼리만 모여요.</p>
+    </details>
+    <ul class="hof-list" id="hofList" aria-live="polite"></ul>
+    <p class="hof-count" id="hofCount"></p>
+    <div class="hof-reg" id="hofReg">
+      <h3>기록 등록 <small id="hofRegHint"></small></h3>
+      <label class="hof-f">닉네임 <small>1~16자 · 비속어·링크는 안 돼요</small><input id="hofNick" maxlength="16" autocomplete="nickname" placeholder="예: 영웅"></label>
+      <div id="hofFields"></div>
+      <button type="button" class="hof-send" id="hofSend">기록 등록</button>
+      <p class="hof-msg" id="hofMsg" role="status"></p>
+    </div>
+  </div>
+</div>`;
+    document.body.appendChild(d);
+    el('hofX').addEventListener('click', () => { try { d.close(); } catch (e) { d.removeAttribute('open'); } });
+    d.addEventListener('click', e => { if (e.target === d) { try { d.close(); } catch (err) {} } });
+    d.addEventListener('close', () => { try { if (abortCtl) abortCtl.abort(); reqSeq++; S.loading = false; if (S.coolT) { clearInterval(S.coolT); S.coolT = null; } S.cool = 0; S.busy = false; } catch (e) {} });
+    el('hofTabSolo').addEventListener('click', () => { try { if (S.mode !== 'solo') { S.mode = 'solo'; tabUI(); loadRank(); } } catch (e) {} });
+    el('hofTabMulti').addEventListener('click', () => { try { if (S.mode !== 'multi') { S.mode = 'multi'; tabUI(); loadRank(); } } catch (e) {} });
+    el('hofGroupGo').addEventListener('click', () => { try { applyGroup(); } catch (e) {} });
+    el('hofGroup').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); try { applyGroup(); } catch (err) {} } });
+    el('hofSend').addEventListener('click', () => { try { submit(); } catch (e) { console.warn('명예의 전당 등록 오류', e); } });
+    el('hofNick').addEventListener('change', () => { try { const v = cleanNick(el('hofNick').value); if (v) lsSet(LS_NICK, v); } catch (e) {} });
+    el('hofList').addEventListener('click', e => { try { if (e.target && e.target.id === 'hofRetry') loadRank(); } catch (err) {} });
+    el('hofNick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); try { submit(); } catch (err) {} } });
+    return d;
+  }
+
+  function tabUI() {
+    S.metric = metricFor(S.game, S.mode);
+    el('hofTabSolo').setAttribute('aria-pressed', String(S.mode === 'solo'));
+    el('hofTabMulti').setAttribute('aria-pressed', String(S.mode === 'multi'));
+    el('hofSub').textContent = METRIC_INFO[S.metric].hint;
+    if (S.prefill && S.prefill.mode !== S.mode) S.prefill = null;
+    renderFields();
+  }
+
+  function renderFields() {
+    const metric = S.metric;
+    const pf = S.prefill && S.prefill.mode === S.mode ? S.prefill : null;
+    let html = '';
+    if (metric === 'score') {
+      const v = pf && pf.value != null ? String(Math.round(pf.value)) : '';
+      html = `<label class="hof-f">점수 <small>높을수록 좋아요</small><input id="hofVal" type="number" inputmode="numeric" min="0" max="1000000000" step="1" placeholder="예: 1200" value="${esc(v)}"></label>`;
+    } else if (metric === 'time_ms') {
+      const v = pf && pf.value != null ? secStr(pf.value) : '';
+      html = `<label class="hof-f">걸린 시간 (초) <small>빠를수록 좋아요 · 1초 이상</small><input id="hofSec" type="number" inputmode="decimal" min="1" max="86400" step="0.01" placeholder="예: 12.34" value="${esc(v)}"></label>`;
+    } else if (metric === 'stage') {
+      const st = pf && pf.stage != null ? String(pf.stage) : '';
+      const v = pf && pf.value != null ? secStr(pf.value) : '';
+      html = `<div class="hof-2"><label class="hof-f">클리어한 단계 <small>높을수록 좋아요</small><input id="hofStage" type="number" inputmode="numeric" min="0" max="1000000" step="1" placeholder="예: 5" value="${esc(st)}"></label><label class="hof-f">걸린 시간 (초) <small>같은 단계면 빠른 순</small><input id="hofSec" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" placeholder="예: 42.5" value="${esc(v)}"></label></div>`;
+    } else {
+      const v = pf && pf.value != null ? String(pf.value) : '1';
+      html = `<label class="hof-f">승수 <small>이길 때마다 1승씩 쌓여요</small><input id="hofWins" type="number" inputmode="numeric" min="1" max="1000000" step="1" value="${esc(v)}"></label>`;
+    }
+    el('hofFields').innerHTML = html;
+    el('hofRegHint').textContent = pf && pf.value != null ? '게임 결과를 채워 뒀어요' : '직접 적어서 올릴 수 있어요';
+    setMsg('', '');
+  }
+
+  function setMsg(text, cls) {
+    const m = el('hofMsg');
+    if (!m) return;
+    m.textContent = text || '';
+    m.className = 'hof-msg' + (cls ? ' ' + cls : '');
+  }
+
+  function clipNick(s) { try { return [...cleanNick(s)].slice(0, NICK_MAX).join(''); } catch (e) { return cleanNick(s); } }
+  function defaultNick() {
+    const saved = lsGet(LS_NICK);
+    if (saved && cleanNick(saved)) return clipNick(saved);
+    try {
+      const raw = localStorage.getItem('yc.nick');
+      const gn = raw ? JSON.parse(raw) : '';
+      if (typeof gn === 'string' && gn.trim()) return clipNick(gn);
+    } catch (e) {}
+    try { const v = el('nick') && el('nick').value; if (v && v.trim()) return clipNick(v); } catch (e) {}
+    return '';
+  }
+
+  function applyGroup() {
+    const raw = (el('hofGroup').value || '').trim().toLowerCase();
+    if (raw && !GROUP_RE.test(raw)) { setMsg('모임 코드는 영문 소문자·숫자·-·_ 1~16자로 적어 주세요.', 'err'); return; }
+    S.group = raw;
+    el('hofGroup').value = raw;
+    lsSet(LS_GROUP, raw);
+    setMsg(raw ? `모임 코드 "${raw}" 안의 순위를 불러와요.` : '전체 공개 순위를 불러와요.', '');
+    loadRank();
+  }
+
+  /* ───────── 랭킹 불러오기 ───────── */
+  async function loadRank() {
+    const seq = ++reqSeq;
+    if (abortCtl) { try { abortCtl.abort(); } catch (e) {} }
+    abortCtl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    S.loading = true; S.error = '';
+    renderList();
+    const q = new URLSearchParams({ game: S.game, mode: S.mode, metric: S.metric, limit: '20' });
+    if (S.group) q.set('group', S.group);
+    const timer = setTimeout(() => { try { abortCtl && abortCtl.abort(); } catch (e) {} }, 9000);
+    try {
+      const res = await fetch(API + '/api/rank?' + q.toString(), abortCtl ? { signal: abortCtl.signal } : undefined);
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (seq !== reqSeq) return;
+      if (!res.ok || !data || !data.ok) throw new Error((data && data.message) || ('서버 응답 ' + res.status));
+      S.items = Array.isArray(data.items) ? data.items : [];
+      S.total = Number(data.total) || 0;
+      S.loading = false; S.error = '';
+      renderList();
+    } catch (e) {
+      if (seq !== reqSeq) return;
+      S.loading = false;
+      if (e && e.name === 'AbortError') S.error = '응답이 늦어요. 잠시 후 다시 불러와 주세요.';
+      else S.error = (e && e.message) ? e.message : '네트워크 연결을 확인해 주세요.';
+      renderList();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function renderList() {
+    const ul = el('hofList'), cnt = el('hofCount');
+    if (!ul) return;
+    const metric = S.metric;
+    if (S.loading) { ul.innerHTML = '<li class="hof-state">기록을 불러오는 중…</li>'; cnt.textContent = ''; return; }
+    if (S.error) {
+      ul.innerHTML = `<li class="hof-state">기록을 불러오지 못했어요.<small>${esc(S.error)}</small><button type="button" id="hofRetry">다시 불러오기</button></li>`;
+      cnt.textContent = '';
+      return;
+    }
+    const items = S.items || [];
+    if (!items.length) {
+      ul.innerHTML = '<li class="hof-state">아직 기록이 없어요.<br>첫 번째 주인공이 되어 보세요! 🏆</li>';
+      cnt.textContent = S.group ? `모임 코드 "${S.group}" 안에는 아직 기록이 없어요` : '';
+      return;
+    }
+    const medals = ['🥇', '🥈', '🥉'];
+    ul.innerHTML = items.map(it => {
+      const top = it.rank <= 3;
+      const rk = top ? medals[it.rank - 1] : (it.rank + '위');
+      const cls = 'hof-row' + (top ? ' top' : '') + (S.highlight && it.id === S.highlight ? ' hof-new' : '');
+      return `<li class="${cls}"><span class="hof-rk" aria-label="${esc(it.rank + '위')}">${rk}</span><span class="hof-nm"><b>${esc(it.nickname)}</b><small>${esc(fmtDate(it.createdAt))}</small></span><span class="hof-vl">${esc(fmtValue(metric, it))}</span></li>`;
+    }).join('');
+    cnt.textContent = (S.group ? `모임 코드 "${S.group}" · ` : '') + `총 ${Number(S.total).toLocaleString('ko-KR')}개 기록 · 상위 ${items.length}개`;
+    if (S.highlight) setTimeout(() => { S.highlight = 0; }, 1600);
+  }
+
+  /* ───────── 기록 등록 ───────── */
+  function startCooldown(sec) {
+    S.cool = Date.now() + sec * 1000;
+    if (S.coolT) clearInterval(S.coolT);
+    const btn = el('hofSend');
+    const upd = () => {
+      const left = Math.ceil((S.cool - Date.now()) / 1000);
+      if (left <= 0) {
+        clearInterval(S.coolT); S.coolT = null; S.cool = 0;
+        btn.disabled = false; btn.textContent = '기록 등록';
+        return;
+      }
+      btn.disabled = true; btn.textContent = `다시 시도 (${left}초)`;
+    };
+    upd();
+    S.coolT = setInterval(upd, 500);
+  }
+
+  async function submit() {
+    if (S.busy) return;
+    if (S.cool && Date.now() < S.cool) return;
+    const metric = S.metric;
+    const nickname = cleanNick(el('hofNick').value);
+    if (!nickname || [...nickname].length > NICK_MAX) { setMsg('닉네임은 1~16자로 적어 주세요.', 'err'); try { el('hofNick').focus(); } catch (e) {} return; }
+    const group = (el('hofGroup').value || '').trim().toLowerCase();
+    if (group && !GROUP_RE.test(group)) { setMsg('모임 코드는 영문 소문자·숫자·-·_ 1~16자로 적어 주세요.', 'err'); return; }
+    const body = { game: S.game, mode: S.mode, metric: metric, nickname: nickname };
+    if (!GAME_RE.test(body.game)) { setMsg('게임 정보를 찾지 못했어요. 창을 닫고 다시 열어 주세요.', 'err'); return; }
+    if (metric === 'score') {
+      const v = numOf(el('hofVal') && el('hofVal').value);
+      if (v === null || v < 0 || v > 1000000000) { setMsg('점수를 0~1,000,000,000 사이 숫자로 적어 주세요.', 'err'); return; }
+      body.value = Math.round(v);
+    } else if (metric === 'time_ms') {
+      const sec = numOf(el('hofSec') && el('hofSec').value);
+      if (sec === null || sec < 1 || sec > 86400) { setMsg('걸린 시간을 1초~86,400초 사이로 적어 주세요.', 'err'); return; }
+      body.value = Math.round(sec * 1000);
+    } else if (metric === 'stage') {
+      const st = numOf(el('hofStage') && el('hofStage').value);
+      const sec = numOf(el('hofSec') && el('hofSec').value);
+      if (st === null || !Number.isInteger(st) || st < 0 || st > 1000000) { setMsg('클리어한 단계를 0~1,000,000 사이 정수로 적어 주세요.', 'err'); return; }
+      if (sec === null || sec < 0 || sec > 1000000) { setMsg('걸린 시간을 0초 이상 숫자로 적어 주세요.', 'err'); return; }
+      body.stage = st;
+      body.value = Math.round(sec * 1000);
+    } else {
+      const w = numOf(el('hofWins') && el('hofWins').value);
+      if (w === null || !Number.isInteger(w) || w < 1 || w > 1000000) { setMsg('승수를 1~1,000,000 사이 정수로 적어 주세요.', 'err'); return; }
+      body.value = w;
+    }
+    if (group) body.group = group;
+    lsSet(LS_NICK, nickname);
+    S.busy = true;
+    const btn = el('hofSend');
+    btn.disabled = true; btn.textContent = '올리는 중…';
+    setMsg('', '');
+    try {
+      let res, data = null;
+      try {
+        res = await fetch(API + '/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        try { data = await res.json(); } catch (e) { data = null; }
+      } catch (netErr) {
+        setMsg('인터넷 연결이 불안정해요. 잠시 후 다시 시도해 주세요.', 'err');
+        return;
+      }
+      if (res.status === 201 && data && data.ok) {
+        const nm = (data.item && data.item.nickname) || nickname;
+        setMsg(`등록 완료! ${nm} · ${data.rank}위 (총 ${data.total}개)`, 'ok');
+        S.highlight = data.id;
+        await loadRank();
+        return;
+      } else if (res.status === 429) {
+        const sec = Math.max(1, parseInt((data && data.retryAfterSec) || res.headers.get('Retry-After') || '10', 10) || 10);
+        startCooldown(sec);
+        setMsg(`너무 자주 올렸어요. ${sec}초 뒤에 다시 시도해 주세요.`, 'err');
+      } else if (res.status === 400) {
+        const msg = (data && data.message) || '입력한 내용을 다시 확인해 주세요.';
+        setMsg(`등록하지 못했어요: ${msg}`, 'err');
+      } else if (res.status === 413) {
+        setMsg('내용이 너무 길어요. 닉네임과 입력값을 짧게 줄여 주세요.', 'err');
+      } else if (res.status === 403) {
+        setMsg('지금 주소에서는 기록을 올릴 수 없어요. devrebil.github.io/boardgames 에서 열어 주세요.', 'err');
+      } else {
+        setMsg('기록을 올리지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
+      }
+    } catch (e) {
+      setMsg('기록을 올리지 못했어요. 잠시 후 다시 시도해 주세요.', 'err');
+    } finally {
+      S.busy = false;
+      if (!(S.cool && Date.now() < S.cool)) { btn.disabled = false; btn.textContent = '기록 등록'; }
+    }
+  }
+
+  /* ───────── 게임 종료 상태에서 기록 뽑기 ───────── */
+  function validValue(metric, value, stage) {
+    const v = Number(value);
+    if (!isFinite(v)) return null;
+    if (metric === 'score') { const r = Math.round(v); return r >= 0 && r <= 1e9 ? { value: r } : null; }
+    if (metric === 'wins') { const r = Math.round(v); return r >= 1 && r <= 1000000 ? { value: r } : null; }
+    if (metric === 'time_ms') { const r = Math.round(Math.max(1000, v)); return r >= 1000 && r <= 86400000 ? { value: r } : null; }
+    if (metric === 'stage') {
+      const st = Number(stage), ms = Math.round(Math.max(0, v));
+      if (!isFinite(st) || !Number.isInteger(st) || st < 0 || st > 1000000) return null;
+      if (ms < 0 || ms > 1e9) return null;
+      return { value: ms, stage: st };
+    }
+    return null;
+  }
+
+  function autoRecord(ctx, game, mode) {
+    const metric = metricFor(game, mode);
+    const out = { mode: mode, metric: metric, value: null, stage: null };
+    try {
+      const cfg = RANK_TABLE[game] || {};
+      if (mode === 'multi') {
+        if (cfg.multi === 'wins' && ctx && ctx.won && !ctx.draw && ctx.human) out.value = 1;
+        return out;
+      }
+      if (cfg.solo && typeof cfg.ex === 'function' && ctx) {
+        const r = cfg.ex(ctx);
+        const o = (typeof r === 'number') ? { value: r } : r;
+        if (o && o.value != null) {
+          const ok = validValue(metric, o.value, o.stage);
+          if (ok) { out.value = ok.value; if (ok.stage != null) out.stage = ok.stage; }
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  /* 판 시작·종료 시각 재기(단계 게임의 걸린 시간용). 300ms 마다 조용히 확인해요 */
+  const round = { key: '', start: 0, end: 0 };
+  function tickRound() {
+    try {
+      const y = window.__yc, R = y && y.R, s = R && R.cur;
+      if (!s || !R.mode) return;
+      const key = R.mode + '|' + s.game + '|' + (s.rn | 0);
+      if (s.phase === 'play') {
+        if (round.key !== key) round = { key: key, start: Date.now(), end: 0 };
+      } else if (s.phase === 'end') {
+        if (round.key !== key) round = { key: key, start: Date.now() - 1000, end: 0 };
+        if (!round.end) round.end = Date.now();
+      }
+    } catch (e) {}
+  }
+  setInterval(tickRound, 300);
+
+  function endContext() {
+    try {
+      const y = window.__yc, R = y && y.R, s = R && R.cur;
+      if (!s || s.phase !== 'end' || !s.g) return null;
+      const G = y.GAMES[s.game];
+      let rk = [];
+      try { rk = (G && typeof G.result === 'function') ? (G.result(s.g) || []) : []; } catch (e) { rk = []; }
+      rk = rk.slice().sort((a, b) => b.t - a.t);
+      const me = R.me | 0;
+      const mine = rk.find(r => r.i === me) || rk[0] || null;
+      const won = !!mine && rk.length > 0 && rk[0].t === mine.t;
+      const draw = rk.length > 1 && rk.every(r => r.t === rk[0].t);
+      const human = (s.players || []).some((p, i) => i !== me && !p.bot);
+      const key = (R.mode || '') + '|' + s.game + '|' + (s.rn | 0);
+      let elapsed = 1000;
+      if (round.key === key && round.start) elapsed = Math.max(1000, (round.end || Date.now()) - round.start);
+      return { game: s.game, mode: R.mode === 'solo' ? 'solo' : 'multi', g: s.g, s: s, rk: rk, mine: mine || { t: 0 }, won: won, draw: draw, human: human, elapsed: elapsed };
+    } catch (e) { return null; }
+  }
+
+  /* ───────── 모달 열기 ───────── */
+  function openHof(opts) {
+    try {
+      opts = opts || {};
+      let game = String(opts.game || '').toLowerCase();
+      if (!GAME_RE.test(game)) return;
+      ensureDialog();
+      S.game = game;
+      S.mode = (opts.mode === 'multi' || opts.mode === 'solo') ? opts.mode : defaultMode(game);
+      S.prefill = null;
+      if (opts.prefill && opts.prefill.mode === S.mode) S.prefill = { mode: S.mode, value: opts.prefill.value, stage: opts.prefill.stage };
+      S.highlight = 0; S.items = null; S.total = 0; S.error = '';
+      el('hofGame').innerHTML = `<b>${esc(gameName(game))}</b> 게임의 명예의 전당`;
+      const g = lsGet(LS_GROUP).trim().toLowerCase();
+      S.group = GROUP_RE.test(g) ? g : '';
+      el('hofGroup').value = S.group;
+      if (S.group) el('hofGrpBox').open = true; else el('hofGrpBox').open = false;
+      S.metric = metricFor(game, S.mode);
+      el('hofNick').value = defaultNick();
+      tabUI();
+      const d = el('hofDlg');
+      if (d.open) d.close();
+      try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+      try { el('hofBody').scrollTop = 0; } catch (e) {}
+      loadRank();
+    } catch (e) { console.warn('명예의 전당 열기 실패', e); }
+  }
+
+  /* ───────── 게임 설정·설명·결과 창에 버튼 달기 ───────── */
+  let lastPicked = '';
+  document.addEventListener('click', e => {
+    try {
+      const t = e.target;
+      const b = t && t.closest ? t.closest('[data-g]') : null;
+      if (b && b.dataset && GAME_RE.test(b.dataset.g || '')) lastPicked = b.dataset.g;
+    } catch (err) {}
+  }, true);
+
+  function gameFromDlg(dlg) {
+    try {
+      const h = dlg.querySelector('h2');
+      if (h) {
+        const nm0 = ((h.childNodes[0] && h.childNodes[0].textContent) || '').trim();
+        const G = window.__yc && window.__yc.GAMES;
+        if (G && nm0) for (const k in G) if (G[k].name === nm0) return k;
+      }
+      if (lastPicked && window.__yc && window.__yc.GAMES && window.__yc.GAMES[lastPicked]) return lastPicked;
+    } catch (e) {}
+    return '';
+  }
+
+  function hook(btn, fn) {
+    btn.addEventListener('click', ev => {
+      try { if (ev) { ev.preventDefault(); ev.stopPropagation(); } fn(ev); }
+      catch (e) { console.warn('명예의 전당 버튼 오류', e); }
+    });
+  }
+
+  function injectSetup(dlg) {
+    if (dlg.querySelector('#hofLaunchSetup')) return;
+    const g3 = dlg.querySelector('#g3');
+    if (!g3) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'hofLaunchSetup'; b.className = 'ln hof-launch';
+    b.textContent = '🏆 명예의 전당';
+    hook(b, () => { const g = gameFromDlg(dlg); if (g) openHof({ game: g, mode: defaultMode(g) }); });
+    g3.insertAdjacentElement('afterend', b);
+  }
+
+  function injectHow(dlg) {
+    const row = dlg.querySelector('.row.stick');
+    if (!row || row.querySelector('#hofLaunchHow')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'hofLaunchHow'; b.className = 'hof-launch hof-how';
+    b.textContent = '🏆 명예의 전당';
+    hook(b, () => { const g = gameFromDlg(dlg); if (g) openHof({ game: g, mode: defaultMode(g) }); });
+    row.insertBefore(b, row.firstChild);
+  }
+
+  function injectEnd(dlg) {
+    if (dlg.querySelector('#hofEndBtn')) return;
+    const R = window.__yc && window.__yc.R, s = R && R.cur;
+    if (!s || !s.phase || s.phase !== 'end' || s.vt || s.tm) return;
+    const texts = [].map.call(dlg.querySelectorAll('.row button[data-i]'), b => b.textContent || '');
+    if (!texts.some(t => /한 판 더|다른 게임 고르기|기다리기/.test(t))) return;
+    const game = String(s.game || '').toLowerCase();
+    if (!GAME_RE.test(game)) return;
+    const row = dlg.querySelector('.row');
+    if (!row) return;
+    const mode = R.mode === 'solo' ? 'solo' : 'multi';
+    const ctx = endContext();
+    const rec = autoRecord(ctx, game, mode);
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'hofEndBtn'; b.className = 'hof-end';
+    if (rec.value != null) {
+      const metric = rec.metric;
+      const label = metric === 'wins' ? `${rec.value}승` : fmtValue(metric, { value: rec.value, stage: rec.stage });
+      b.innerHTML = '🏆 기록 등록<small>' + esc('이번 판: ' + label + ' · 명예의 전당에 올리기') + '</small>';
+    } else {
+      b.textContent = '🏆 명예의 전당';
+    }
+    hook(b, () => { openHof({ game: game, mode: mode, prefill: rec }); });
+    row.appendChild(b);
+  }
+
+  function scanDialog() {
+    try {
+      const dlg = el('dlg');
+      if (!dlg || !dlg.open) return;
+      const cls = dlg.classList;
+      if (cls.contains('setup')) { injectSetup(dlg); return; }
+      if (cls.contains('how')) { injectHow(dlg); return; }
+      if (cls.contains('rules') || cls.contains('stats')) return;
+      injectEnd(dlg);
+    } catch (e) {}
+  }
+
+  try {
+    const dlg = el('dlg');
+    if (dlg && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(scanDialog).observe(dlg, { childList: true, attributes: true, attributeFilter: ['open', 'class'] });
+    }
+  } catch (e) {}
+
+  window.__HOF__ = { open: openHof, table: RANK_TABLE, metricFor: metricFor, defaultMode: defaultMode, autoRecord: autoRecord, endContext: endContext };
+} catch (e) {
+  try { console.warn('명예의 전당 모듈을 시작하지 못했어요', e); } catch (_) {}
+}
+})();
 </script>
 </body>
 </html>
