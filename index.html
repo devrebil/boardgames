@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v107-->
+<html lang="ko"><!--v108-->
 <head>
 <meta charset="utf-8">
 <title>BOARD GAMES</title>
@@ -9001,7 +9001,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-VER=107,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+VER=108,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
@@ -10273,11 +10273,13 @@ window.__yc={TaR,TaQ,SpR,SpQ,SpP,SuR,CtR,SuQ,Kb,BfR,SaR,BkR,BkU,PuUI,TVo,HwPx,Co
 }
 </script>
 
-<!-- ═════════ 🏆 명예의 전당 (boardgames-rank API 조회 전용 모듈 · v107) ═════════
+<!-- ═════════ 🏆 명예의 전당 (boardgames-rank API 연동 모듈 · v108) ═════════
      기존 게임 로직·레이아웃은 건드리지 않고, 따로 붙는 CSS + JS 블록이에요.
      · 게임 설정 창(#dlg.setup)과 게임 설명 창(#dlg.how)에 [🏆 명예의 전당] 버튼을 넣어요.
-     · 전체 공개 순위(group='')만 조회해요. 기록 등록·모임 코드 좁히기·결과 창 버튼은 없어요.
-     · API 문서: work/boardgames-rank/README_API.md (GET /api/rank) -->
+     · 명예의 전당 창은 조회 전용이에요(전체 공개 순위 group=''만 조회).
+     · 게임이 끝난 결과 창이 뜨면 이번 판 기록을 POST /api/score 로 한 판당 1회만 자동 등록해요.
+       성공(201)하면 화면 아래 작은 토스트를 3초만 보여 주고, 실패는 게임을 방해하지 않게 조용히 넘겨요.
+     · API 문서: work/boardgames-rank/README_API.md (GET /api/rank · POST /api/score) -->
 <style id="hofCss">
 #dlg .hof-launch{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;letter-spacing:-.01em}
 #dlg .row .hof-how{flex:1 0 100%;min-height:48px;margin:0;font-size:15px}
@@ -10307,6 +10309,10 @@ window.__yc={TaR,TaQ,SpR,SpQ,SpP,SuR,CtR,SuQ,Kb,BfR,SaR,BkR,BkU,PuUI,TVo,HwPx,Co
 #hofDlg .hof-state button{margin-top:10px;background:var(--paper);min-height:42px;padding:0 16px;font-weight:600}
 #hofDlg .hof-count{margin:0;font-size:12px;color:var(--mut);text-align:right;padding:0 2px;min-height:0}
 #hofDlg .hof-count:empty{display:none}
+/* 자동 등록 성공 알림: 화면 아래 작은 토스트 한 줄(3초) — 모달 위(top layer)에도 보이게 popover 사용 */
+#hofToast{display:none;position:fixed;inset:auto;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));margin:0;width:max-content;max-width:calc(100vw - 28px);padding:9px 16px;border:1px solid rgba(6,41,45,.14);border-radius:999px;background:#fffdf7;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.28);font-family:inherit;font-size:13.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transform:translateX(-50%)}
+#hofToast.on{display:block;animation:hofToastIn .2s ease-out}
+@keyframes hofToastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 </style>
 <script id="hofJs">
 (() => {
@@ -10314,23 +10320,53 @@ window.__yc={TaR,TaQ,SpR,SpQ,SpP,SuR,CtR,SuQ,Kb,BfR,SaR,BkR,BkU,PuUI,TVo,HwPx,Co
 try {
   if (window.__HOF__) return;
   const API = 'https://boardgames-rank.rebil85.workers.dev';
+  const NICK_MAX = 16;
+  const CTRL_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g;
+  const LS_NICK = 'hof.nick', LS_AUTO_NICK = 'hof.autoNick';
   const el = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
-  /* ───────── 게임별 기록 방식 테이블 ─────────
+  /* ───────── 게임별 기록 방식 테이블 (자동 등록 대상 29종) ─────────
      solo  : '혼자 하기'(컴퓨터 대결 포함) 랭킹의 metric
-     multi : '친구전'(방 코드 대전) 랭킹의 metric */
+     multi : '친구전'(방 코드 대전) 랭킹의 metric
+     ex(c) : 게임이 끝난 순간의 상태에서 기록을 뽑아 주는 함수. 못 뽑으면 null → 등록하지 않음.
+       c = { game, mode, g(게임 상태), s, rk(결과 정렬), mine(내 결과), won, draw, human(사람 상대 있음), elapsed(판 시작부터 걸린 ms) } */
   const RANK_TABLE = {
     /* ── 점수형: solo / score (높을수록 좋아요) ── */
-    yacht:{solo:'score'}, pl:{solo:'score'}, blok:{solo:'score'}, trio:{solo:'score'}, chosung:{solo:'score'},
-    ninja:{solo:'score'}, hat:{solo:'score'}, two:{solo:'score'}, frog:{solo:'score'},
-    /* ── 단계+시간형: solo / stage (단계 높은 순 → 같은 단계면 빠른 시간 순) ── */
-    spot:{solo:'stage'}, ham:{solo:'stage'}, sach:{solo:'stage'}, tang:{solo:'stage'},
+    yacht:   { solo: 'score',   ex: c => c.mine.t },                                  // 야호 주사위 — 점수표 합계
+    pl:      { solo: 'score',   ex: c => c.g.v && c.g.v[0] },                         // 행성 키우기
+    blok:    { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 젤리 블록
+    trio:    { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 세트 찾기
+    chosung: { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 초성 맞추기
+    ninja:   { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 닌자 맞추기
+    hat:     { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 모자 속 꽃 찾기
+    two:     { solo: 'score',   ex: c => c.g.pl && c.g.pl[0] && c.g.pl[0].s },         // 숫자 합치기
+    frog:    { solo: 'score',   ex: c => c.g.sc && c.g.sc[0] },                       // 개구리 한붓그리기
+    /* ── 단계+시간형: solo / stage (단계 높은 순 → 같은 단계면 빠른 시간 순). value = 걸린 ms ── */
+    spot:    { solo: 'stage',   ex: c => { const g = c.g, p = g.pl && g.pl[0]; if (!p || g.way || g.md) return null; const st = p.w ? g.st : g.st - 1; return st >= 1 ? { stage: st, value: c.elapsed } : null; } },   // 틀린그림찾기(혼자 단계 깨기)
+    ham:     { solo: 'stage',   ex: c => { const g = c.g; if (!g.md) return null; const st = (g.sc && g.sc[0]) | 0; if (st < 1) return null; const tm = (g.tm && g.tm[0]) || c.elapsed; return { stage: st, value: tm }; } }, // 햄스터를 찾아라(놓치면 탈락)
+    sach:    { solo: 'stage',   ex: c => { const g = c.g, p = g.pl && g.pl[0]; if (!p || g.md !== 0) return null; const st = p.w ? g.st : g.st - 1; return st >= 1 ? { stage: st, value: c.elapsed } : null; } },          // 사천성(단계 깨기)
+    tang:    { solo: 'stage',   ex: c => { const g = c.g, p = g.pl && g.pl[0]; if (!p || g.way) return null; const st = p.w ? g.st : g.st - 1; return st >= 1 ? { stage: st, value: c.elapsed } : null; } },                  // 칠교놀이(혼자 단계)
     /* ── 시간형: solo / time_ms (빠를수록 좋아요) ── */
-    tap:{solo:'time_ms'}, doble:{solo:'time_ms'}, slid:{solo:'time_ms'}, word:{solo:'time_ms'}, ball:{solo:'time_ms'},
-    /* ── 친구전 승수형: multi / wins ── */
-    omok:{multi:'wins'}, chess:{multi:'wins'}, janggi:{multi:'wins'}, baduk:{multi:'wins'}, davin:{multi:'wins'},
-    alk:{multi:'wins'}, clue:{multi:'wins'}, one:{multi:'wins'}, bug:{multi:'wins'}, marble:{multi:'wins'}, laby:{multi:'wins'}
+    tap:     { solo: 'time_ms', ex: c => { const g = c.g; if (g.inf) return null; const ms = g.dn && g.dn[0]; return ms > 0 ? { value: ms } : null; } },                 // 1부터 25까지(25/50까지)
+    doble:   { solo: 'time_ms', ex: c => { const g = c.g; return (g.ph === 'done' || g.lf === 0) && g.ms > 0 ? { value: g.ms } : null; } },                              // 그림 하나
+    slid:    { solo: 'time_ms', ex: c => { const g = c.g; return g.hist && g.hist.length && g.hist.every(h => h[0]) && g.tt > 0 ? { value: g.tt } : null; } },           // 색깔 밀기 레이스(모든 판 성공)
+    word:    { solo: 'time_ms', ex: c => { const g = c.g; return g.rds === 1 && g.dn && g.dn[0] > 0 ? { value: g.dn[0] } : null; } },                                     // 단어 맞히기(1문제)
+    ball:    { solo: 'time_ms', ex: c => { const g = c.g; return g.rds === 1 && g.dn && g.dn[0] > 0 ? { value: g.dn[0] } : null; } },                                     // 숫자 야구(1문제)
+    /* ── 친구전 승수형: multi / wins (이길 때마다 value 1, 닉네임별 자동 합산) ── */
+    omok:    { multi: 'wins' },   // 오목
+    chess:   { multi: 'wins' },   // 체스
+    janggi:  { multi: 'wins' },   // 장기
+    baduk:   { multi: 'wins' },   // 바둑
+    davin:   { multi: 'wins' },   // 비밀 숫자
+    alk:     { multi: 'wins' },   // 알까기
+    clue:    { multi: 'wins' },   // 사라진 왕관
+    one:     { multi: 'wins' },   // 원카드
+    bug:     { multi: 'wins' },   // 벌레 포커
+    marble:  { multi: 'wins' },   // 세계 한 바퀴
+    laby:    { multi: 'wins' }    // 움직이는 미로
   };
   const METRIC_INFO = {
     score:   { hint: '점수가 높을수록 위로 올라가요' },
@@ -10382,6 +10418,11 @@ try {
     const p = n => (n < 10 ? '0' : '') + n;
     return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
   }
+  function cleanNick(raw) {
+    try { return String(raw == null ? '' : raw).normalize('NFKC').replace(CTRL_RE, ' ').replace(/\s+/g, ' ').trim(); }
+    catch (e) { return String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim(); }
+  }
+  function clipNick(s) { try { return [...cleanNick(s)].slice(0, NICK_MAX).join('').trim(); } catch (e) { return cleanNick(s); } }
 
   /* ───────── 상태 ───────── */
   const S = { game: '', mode: 'solo', metric: 'score', items: null, total: 0, loading: false, error: '' };
@@ -10551,6 +10592,218 @@ try {
     row.insertBefore(b, row.firstChild);
   }
 
+  /* ───────── 닉네임 고르기 ─────────
+     1순위: 게임에 적은 #nick → 게임에 저장된 yc.nick → 명예의 전당에 남긴 hof.nick
+     2순위: 비어 있으면 '익명_####'를 한 번 만들어 hof.autoNick 에 저장하고 계속 써요.
+            나중에 #nick 에 진짜 이름을 적으면 그 이름을 먼저 써요. */
+  function rand4() {
+    try { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 10000).padStart(4, '0'); }
+    catch (e) { return String(Math.floor(Math.random() * 10000)).padStart(4, '0'); }
+  }
+  function autoNick() {
+    const saved = clipNick(lsGet(LS_AUTO_NICK));
+    if (/^익명_\d{4}$/.test(saved)) return saved;
+    const n = '익명_' + rand4();
+    lsSet(LS_AUTO_NICK, n);
+    return n;
+  }
+  function pickNickname() {
+    try { const v = clipNick(el('nick') && el('nick').value); if (v) return v; } catch (e) {}
+    try {
+      const raw = localStorage.getItem('yc.nick');
+      if (raw) { const g = JSON.parse(raw); const v = clipNick(typeof g === 'string' ? g : ''); if (v) return v; }
+    } catch (e) {}
+    const hn = clipNick(lsGet(LS_NICK));
+    if (hn) return hn;
+    return autoNick();
+  }
+
+  /* ───────── 성공 토스트 (3초) ───────── */
+  let hofToastEl = null, hofToastT = 0;
+  function showHofToast(msg) {
+    try {
+      let t = (hofToastEl && document.body.contains(hofToastEl)) ? hofToastEl : el('hofToast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'hofToast';
+        t.setAttribute('role', 'status');
+        t.setAttribute('aria-live', 'polite');
+        t.setAttribute('popover', 'manual');
+        document.body.appendChild(t);
+      }
+      hofToastEl = t;
+      t.textContent = msg;
+      t.classList.add('on');
+      let popped = false;
+      try {
+        if (typeof t.showPopover === 'function') {
+          if (t.matches(':popover-open')) popped = true;
+          else { t.showPopover(); popped = true; }
+        }
+      } catch (e) { popped = false; }
+      /* popover 를 못 쓰는 브라우저: 열린 모달 안쪽에 넣어야 어두운 배경 위로 보여요 */
+      if (!popped) {
+        const d = document.querySelector('dialog[open]');
+        if (d && t.parentNode !== d) d.appendChild(t);
+        else if (!d && t.parentNode !== document.body) document.body.appendChild(t);
+      }
+      clearTimeout(hofToastT);
+      hofToastT = setTimeout(() => {
+        try {
+          t.classList.remove('on');
+          try { if (typeof t.hidePopover === 'function' && t.matches(':popover-open')) t.hidePopover(); } catch (e) {}
+        } catch (e) {}
+      }, 3000);
+    } catch (e) { console.warn('명예의 전당 알림 오류', e); }
+  }
+
+  /* ───────── 게임 종료 상태에서 기록 뽑기 ───────── */
+  function validValue(metric, value, stage) {
+    const v = Number(value);
+    if (!isFinite(v)) return null;
+    if (metric === 'score') { const r = Math.round(v); return r >= 0 && r <= 1e9 ? { value: r } : null; }
+    if (metric === 'wins') { const r = Math.round(v); return r >= 1 && r <= 1000000 ? { value: r } : null; }
+    if (metric === 'time_ms') { const r = Math.round(Math.max(1000, v)); return r >= 1000 && r <= 86400000 ? { value: r } : null; }
+    if (metric === 'stage') {
+      const st = Number(stage), ms = Math.round(Math.max(0, v));
+      if (!isFinite(st) || !Number.isInteger(st) || st < 0 || st > 1000000) return null;
+      if (ms < 0 || ms > 1e9) return null;
+      return { value: ms, stage: st };
+    }
+    return null;
+  }
+
+  function autoRecord(ctx, game, mode) {
+    const metric = metricFor(game, mode);
+    const out = { mode: mode, metric: metric, value: null, stage: null };
+    try {
+      const cfg = RANK_TABLE[game] || {};
+      if (mode === 'multi') {
+        if (cfg.multi === 'wins' && ctx && ctx.won && !ctx.draw && ctx.human) out.value = 1;
+        return out;
+      }
+      if (cfg.solo && typeof cfg.ex === 'function' && ctx) {
+        const r = cfg.ex(ctx);
+        const o = (typeof r === 'number') ? { value: r } : r;
+        if (o && o.value != null) {
+          const ok = validValue(metric, o.value, o.stage);
+          if (ok) { out.value = ok.value; if (ok.stage != null) out.stage = ok.stage; }
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  /* 판 시작·종료 시각 재기(단계 게임의 걸린 시간용). 300ms 마다 조용히 확인해요 */
+  let round = { key: '', start: 0, end: 0 };
+  function tickRound() {
+    try {
+      const y = window.__yc, R = y && y.R, s = R && R.cur;
+      if (!s || !R.mode) return;
+      const key = R.mode + '|' + s.game + '|' + (s.rn | 0);
+      if (s.phase === 'play') {
+        if (round.key !== key) round = { key: key, start: Date.now(), end: 0 };
+      } else if (s.phase === 'end') {
+        if (round.key !== key) round = { key: key, start: Date.now() - 1000, end: 0 };
+        if (!round.end) round.end = Date.now();
+        maybeAutoSubmit();
+      }
+    } catch (e) {}
+  }
+  setInterval(tickRound, 300);
+
+  function endContext() {
+    try {
+      const y = window.__yc, R = y && y.R, s = R && R.cur;
+      if (!s || s.phase !== 'end' || !s.g) return null;
+      const G = y.GAMES[s.game];
+      let rk = [];
+      try { rk = (G && typeof G.result === 'function') ? (G.result(s.g) || []) : []; } catch (e) { rk = []; }
+      rk = rk.slice().sort((a, b) => b.t - a.t);
+      const me = R.me | 0;
+      const mine = rk.find(r => r.i === me) || rk[0] || null;
+      const won = !!mine && rk.length > 0 && rk[0].t === mine.t;
+      const draw = rk.length > 1 && rk.every(r => r.t === rk[0].t);
+      const human = (s.players || []).some((p, i) => i !== me && !p.bot);
+      const key = (R.mode || '') + '|' + s.game + '|' + (s.rn | 0);
+      let elapsed = 1000;
+      if (round.key === key && round.start) elapsed = Math.max(1000, (round.end || Date.now()) - round.start);
+      return { game: s.game, mode: R.mode === 'solo' ? 'solo' : 'multi', g: s.g, s: s, rk: rk, mine: mine || { t: 0 }, won: won, draw: draw, human: human, elapsed: elapsed };
+    } catch (e) { return null; }
+  }
+
+  /* ───────── 게임이 끝나면 자동으로 한 번만 등록 ───────── */
+  const doneByRound = new WeakMap(); /* 방 상태 객체 → 이미 올린 판 번호(Set). 한 판당 정확히 1회만! */
+  let lastAuto = null;
+
+  function roundKeyOf(s) { return String(s.game || '') + '|' + (s.rn | 0); }
+  function isRoundDone(s) { const set = doneByRound.get(s); return !!set && set.has(roundKeyOf(s)); }
+  function markRoundDone(s) { let set = doneByRound.get(s); if (!set) { set = new Set(); doneByRound.set(s, set); } set.add(roundKeyOf(s)); }
+
+  function isEndDialogShown() {
+    try {
+      const d = el('dlg');
+      if (!d || !d.open) return false;
+      const y = window.__yc, R = y && y.R, s = R && R.cur;
+      if (!R || !s || s.phase !== 'end' || !s.g) return false;
+      if (s.vt || s.tm) return false; /* 파티·팀전 결과 창은 제외 */
+      const cls = d.classList;
+      if (cls.contains('setup') || cls.contains('how') || cls.contains('rules') || cls.contains('stats') || cls.contains('vote') || cls.contains('cfg')) return false;
+      const btns = d.querySelectorAll('.row button[data-i]');
+      if (!btns.length) return false;
+      const texts = [].map.call(btns, b => b.textContent || '');
+      return texts.some(t => /한 판 더|다른 게임 고르기|기다리기/.test(t));
+    } catch (e) { return false; }
+  }
+
+  function maybeAutoSubmit() {
+    try {
+      if (!isEndDialogShown()) return null;
+      const y = window.__yc, R = y.R, s = R.cur;
+      if (isRoundDone(s)) return null;
+      const game = String(s.game || '').toLowerCase();
+      if (!GAME_RE.test(game) || !RANK_TABLE[game]) return null;
+      const mode = R.mode === 'solo' ? 'solo' : 'multi';
+      const ctx = endContext();
+      if (!ctx) return null;
+      const rec = autoRecord(ctx, game, mode);
+      if (!rec || rec.value == null) return null;
+      markRoundDone(s); /* 응답을 기다리기 전에 잠가 둬요 — 결과 창을 다시 열거나 모달을 여닫아도 두 번 올리지 않아요 */
+      const nickname = pickNickname();
+      const body = { game: game, mode: mode, metric: rec.metric, nickname: nickname, value: rec.value };
+      if (rec.metric === 'stage' && rec.stage != null) body.stage = rec.stage;
+      lastAuto = { ok: null, body: body, at: Date.now() };
+      postScore(body, rec);
+      return body;
+    } catch (e) { console.warn('명예의 전당 자동 등록 준비 오류', e); return null; }
+  }
+
+  async function postScore(body, rec) {
+    try {
+      const res = await fetch(API + '/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (res.status === 201 && data && data.ok) {
+        const rank = Number(data.rank) || 0;
+        const item = data.item || { value: rec.value, stage: rec.stage };
+        const msg = '🏆 명예의 전당 등록! ' + (rank ? rank + '위 · ' : '') + fmtValue(body.metric, item);
+        showHofToast(msg);
+        lastAuto = { ok: true, status: 201, body: body, rank: rank, total: data.total, id: data.id, msg: msg, at: Date.now() };
+        return;
+      }
+      /* 429(도배 제한)·400(닉네임 등)·네트워크 오류는 게임 흐름을 방해하지 않게 조용히 넘겨요 */
+      console.warn('명예의 전당 자동 등록을 건너뛰었어요 (' + res.status + ')', (data && data.error) || '');
+      lastAuto = { ok: false, status: res.status, body: body, at: Date.now() };
+    } catch (e) {
+      console.warn('명예의 전당 자동 등록 연결 실패', e && e.message);
+      lastAuto = { ok: false, status: 0, body: body, at: Date.now() };
+    }
+  }
+
   function scanDialog() {
     try {
       const dlg = el('dlg');
@@ -10558,6 +10811,8 @@ try {
       const cls = dlg.classList;
       if (cls.contains('setup')) { injectSetup(dlg); return; }
       if (cls.contains('how')) { injectHow(dlg); return; }
+      if (cls.contains('rules') || cls.contains('stats')) return;
+      maybeAutoSubmit();
     } catch (e) {}
   }
 
@@ -10568,7 +10823,9 @@ try {
     }
   } catch (e) {}
 
-  window.__HOF__ = { open: openHof, table: RANK_TABLE, metricFor: metricFor, defaultMode: defaultMode };
+  window.__HOF__ = { open: openHof, table: RANK_TABLE, metricFor: metricFor, defaultMode: defaultMode,
+    autoRecord: autoRecord, endContext: endContext, pickNickname: pickNickname, isRoundDone: isRoundDone,
+    get lastAuto() { return lastAuto; } };
 } catch (e) {
   try { console.warn('명예의 전당 모듈을 시작하지 못했어요', e); } catch (_) {}
 }
