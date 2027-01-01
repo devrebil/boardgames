@@ -1,6 +1,6 @@
 /* Rainbow table: host-owned rules, with a separate public view. */
 const Rainbow = (() => {
-  const title = '열여섯 테이블';
+  const title = '무지개 놀이';
   const hidden = -1, startChips = 30, maxHands = 5, target = 16;
   const validCard = c => Number.isInteger(c) && c >= 0 && c < 36;
   const rank = c => c % 9 + 1;
