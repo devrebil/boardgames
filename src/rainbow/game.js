@@ -1,5 +1,6 @@
 /* Rainbow table: host-owned rules, with a separate public view. */
 const Rainbow = (() => {
+  const title = '열여섯 테이블';
   const hidden = -1, startChips = 30, maxHands = 5, target = 16;
   const validCard = c => Number.isInteger(c) && c >= 0 && c < 36;
   const rank = c => c % 9 + 1;
@@ -209,7 +210,7 @@ const Rainbow = (() => {
     <p>손패 고정 방은 처음 받은 카드를 끝까지 써요. 한 번 교체 방에서는 두 번째 공용 카드가 열린 직후 한 장을 바꾸거나 유지해요. 최대 5판이고, 마지막에 칩이 가장 많은 사람이 이겨요. 재화 구매나 환전은 없어요.</p>`;
 
   const game = {
-    name:'레인보우 홀덤', line:'숫자를 겹치고 목표 16에 가까운 조합을 만들어요', max:6, bd:650,
+    name:title, line:'숫자를 겹치고 목표 16에 가까운 조합을 만들어요', max:6, bd:650,
     opts:[
       {k:'mode', n:'손패 규칙', v:[[0,'손패 고정'],[1,'한 번 교체']],d:0},
       TIME(30,[20,30,45,60])
@@ -257,7 +258,7 @@ const Rainbow = (() => {
       }).join('');
       const pot = sum(g.invested);
       const modeName = g.mode ? '한 번 교체' : '손패 고정';
-      const table = `<header class="rb-header"><div><strong>레인보우 홀덤</strong><span>${g.hand}/${maxHands}판 · ${modeName}</span></div>
+      const table = `<header class="rb-header"><div><strong>${title}</strong><span>${g.hand}/${maxHands}판 · ${modeName}</span></div>
         <div class="rb-view" role="group" aria-label="테이블 시점"><button data-view="depth" aria-pressed="${this.layout==='depth'}">3D</button><button data-view="flat" aria-pressed="${this.layout==='flat'}">2.5D</button></div></header>
         <div class="rb-arena"><div class="rb-perspective"><div class="rb-felt"></div></div>${rivals}
         <div class="rb-center"><div class="rb-pot"><i aria-hidden="true"></i> 판돈 <b>${pot}칩</b></div>
@@ -285,5 +286,5 @@ const Rainbow = (() => {
 })();
 if (!KID) {
   GAMES.rainbow = Rainbow.game;
-  XI.rainbow = () => '<div class="rb-icon" aria-hidden="true"><span>7</span><span>9</span></div>';
+  XI.rainbow = () => '<img class="rb-thumbnail" src="pic/table16.webp" width="480" height="288" alt="">';
 }

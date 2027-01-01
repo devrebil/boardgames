@@ -1,7 +1,4 @@
 /* Depth is CSS 3D. Text and touch targets live outside the tilted plane. */
-.rb-icon{height:70px;display:grid;place-content:center;grid-auto-flow:column;background:linear-gradient(155deg,#112c2d,#1c413b);color:#153731;overflow:hidden}
-.rb-icon span{display:grid;place-items:center;width:30px;height:43px;border-radius:5px;border:2px solid #d6ba78;background:#fff7dc;font:800 23px Georgia;transform:translateX(3px) rotate(-14deg)}
-.rb-icon span+span{color:#864c3e;transform:translateX(-3px) rotate(14deg)}
 #rb-root{--rb-ink:#f9edd7;--rb-dim:#d3c2a7;--rb-gold:#edca82;--rb-tilt:48deg;--rb-pers:600px;isolation:isolate;width:min(100%,1040px);margin:auto;border:1px solid #624b3d;border-radius:18px;overflow:hidden;background:#151f20;color:var(--rb-ink);box-shadow:0 14px 32px #0005}
 #rb-root[data-people="3"]{--rb-tilt:42deg}
 #rb-root[data-people="4"]{--rb-tilt:35deg}
@@ -104,3 +101,12 @@
   .rb-actions{grid-column:3;grid-row:2;min-height:39px;gap:4px}
   #rb-root .rb-actions button{min-height:39px;padding-inline:7px;font-size:12px}
 }
+
+#cards .rb-thumbnail,#games .rb-thumbnail,dialog .ic .rb-thumbnail{
+  display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;background:#173f38
+}
+#games .rb-thumbnail{margin-bottom:5px}
+dialog .ic .rb-thumbnail{width:calc(100% + 44px);margin:-22px -22px 16px;aspect-ratio:2.4}
+@media(max-width:699px){#cards .rb-thumbnail{aspect-ratio:4/3}}
+@media(max-height:500px){dialog .ic .rb-thumbnail{max-height:104px}}
+@media(max-width:420px){#cards [data-g="rainbow"]>b{font-size:clamp(11px,3.65vw,15px)!important;white-space:nowrap}}
