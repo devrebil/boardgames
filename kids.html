@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v100-->
+<html lang="ko"><!--v101-->
 <head>
 <meta charset="utf-8">
 <title>어린이 보드게임</title>
@@ -7331,7 +7331,8 @@ const BkU={name:(c,l)=>BkR.C[c].L[l-1],pic:(c,l)=>PuA.item(c,l),
   hue:f=>f>.5?'#35c45f':f>.2?'#ffb020':'#ff4a3d',
   gauge(x,X,Y,u,f,w,z){const R_=(a,b,w,h,c)=>KbR(x,X+a*u,Y+b*u,w*u,h*u,h*u/2,c);R_(-.44,z==null?.27:.19,.88,z==null?.17:.28,'#2e1a10');const y=z==null?.3:.22;if(w>f)R_(-.41,y,Math.max(.11,.82*w),.11,'#fff');if(f>0)R_(-.41,y,Math.max(.11,.82*f),.11,this.hue(f));if(z!=null){R_(-.41,.365,.82,.075,'#5c4a42');R_(-.41,.365,Math.max(.075,.82*z),.075,'#4cc3ff')}}};
 const BkS={get:()=>{const p=store.get('bake.home');return p?.b?.length===63?p:null},set:p=>store.set('bake.home',p)};
-GAMES.bake={...PuUI,name:'빵집 합치기',one:'내 빵집 열기',line:'같은 것끼리 합쳐서 빵을 만들고 주문을 내보내요',opts:[PuT],
+GAMES.bake={...PuUI,name:'빵집 합치기',one:'내 빵집 열기',
+  /* 하던 게임 저장과 따로 남는 내 빵집. 저장을 지우면 이것도 같이 지워야 새로 시작돼요 */keepGet:()=>!!BkS.get(),keepDel:()=>store.del('bake.home'),keepLost:'빵집에 모은 별, 동전, 도감까지 모두 사라져요.',line:'같은 것끼리 합쳐서 빵을 만들고 주문을 내보내요',opts:[PuT],
   init(n){const t=Date['now'](),sd=Math.random()*2**31|0,g={id:sd,ph:'go',rc:n>1?1:0,bt:Array(n).fill(0),pl:[]};const h=n<2&&BkS.get();g.pl=h?[this.cl1(h)]:Array.from({length:n},()=>BkR.make(sd,t,n>1?1:0));if(h)BkR.tick(g.pl[0],t);return g},
   /* 내 빵집은 따로 저장해 둬서, 방 저장이 옛것이어도 제일 새 빵집으로 열려요 */
   resume(g){PuUI.resume(g);if(!g.rc){const h=BkS.get();if(h)g.pl[0]=this.cl1(h)}},
@@ -8805,7 +8806,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-VER=100,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+VER=101,PRE='boardgame-kids-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
@@ -9223,7 +9224,9 @@ const Sv={F:1,MAX:3,
     if(k==='me')this.drop();else if(k==='o')o.forEach(x=>store.del('old.'+x.id));else if(k?.[0]==='s')this.del_(this.ix().L[+k.slice(1)]);else{this.draw();return false}}return true},
   /* 하는 동안 저장이 안 되면 한 판에 한 번만 알려요 */
   full(s){if(this.fs===s)return;this.fs=s;toast('폰의 저장 공간이 부족해서 지금부터는 저장되지 않아요. 나가면 이어할 수 없어요')},
-  wipe(){Co.keys().forEach(k=>store.del(k));Co.c_=null;this.olds().forEach(k=>store.del('old.'+k.id));const x=this.ix();[x.c,...x.L,'sx','save2','saves','saveOld'].forEach(k=>k&&store.del(k))},
+  /* 게임이 따로 간직하는 것(keepGet)까지 지우기. 혼자 하던 저장이 남아 있으면 거기서 되살아나서 같이 지워요. 겨루기(rc)는 따로예요 */
+  fresh(k){const x=this.ix();[x.c,...x.L].forEach(id=>{const v=id&&this.read(id);if(v?.s?.game===k&&!v.s.g?.rc)this.del_(id)});GAMES[k].keepDel()},
+  wipe(){Object.values(GAMES).forEach(G=>G.keepDel?.());Co.keys().forEach(k=>store.del(k));Co.c_=null;this.olds().forEach(k=>store.del('old.'+k.id));const x=this.ix();[x.c,...x.L,'sx','save2','saves','saveOld'].forEach(k=>k&&store.del(k))},
   can:v=>!(v.mode==='host'&&!canP2P()),
   ago(t){if(!t)return'';const m=(Date['now']()-t)/6e4;return m<1?'방금':m<60?`${m|0}분 전`:m<1440?`${m/60|0}시간 전`:`${m/1440|0}일 전`},
   row(v){const n=v.s.players.filter(p=>!p.bot).length;return`${esc(GAMES[v.s.game].name)} 이어하기<small>${v.mode==='host'?`친구와 ${n}명`:'혼자'}${v.t?' · '+this.ago(v.t):''}</small>`},
@@ -9233,7 +9236,7 @@ const Sv={F:1,MAX:3,
   open(i){const x=this.ix(),id=x.L[i];if(!id)return;const v=this.read(x.c),r=v?this.fit(v):'end',L=x.L.filter(k=>k!==id),no=t=>toast(t+' 저장은 모두 그대로 있어요');if(this.fit(this.read(id)))return no('이 저장은 지금 열 수 없어요.');/* 못 여는 저장은 먼저 따로 보관해요 */if((r==='old'||r==='bad')&&!this.aside(v)||!this.set_({c:id,L:r||v.s.phase!=='play'?L:[x.c,...L]}))return no('저장 공간이 부족해서 열지 못했어요.');this.draw();$('bResume').onclick()}};
 $('bResume').insertAdjacentHTML('afterend','<div id="svL"></div>');
 $('svL').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)return Sv.open(+b.dataset.s);if(b.dataset.x==='o'){Sv.olds().forEach(k=>store.set('old.'+k.id,{...k,seen:1}));return Sv.draw()}
-  const id=Sv.ix().L[+b.dataset.x],x=Sv.read(id);if(x&&await ask(`<h2>${esc(GAMES[x.s.game].name)} 저장을 지울까요?</h2><p>지우면 다시 이어할 수 없어요.</p>`,[['그냥 두기',0],['지우기',1,1]])){Sv.del_(id);Sv.draw()}};
+  const id=Sv.ix().L[+b.dataset.x],x=Sv.read(id);if(x){const G=GAMES[x.s.game],own=G.keepGet?.()&&!x.s.g?.rc;if(await ask(`<h2>${esc(GAMES[x.s.game].name)} 저장을 지울까요?</h2><p>지우면 다시 이어할 수 없어요.${own?' '+G.keepLost:''}</p>`,[['그냥 두기',0],['지우기',1,1]])){if(own)Sv.fresh(x.s.game);else Sv.del_(id);Sv.draw()}}};
 /* ───────── 합동 게임 이어하기 ─────────
    방장이 하던 합동 게임을 멈추면 방장 폰에만 따로 적어 둬요(co.이름칸). 같은 방장이 같은 친구들과 다시 모이면 대기실에서 이어할 수 있어요.
    같은 사람인지는 폰 번호(ids)로 봐요. 폰 번호는 친구에게 보내지 않아요. 컴퓨터 자리는 저장한 그대로 돌아와요.
@@ -9309,9 +9312,9 @@ const GL=(()=>{const C=KID?Kid.C:{dice:['주사위','yacht liar vegas yut mahe s
   return{home,lobby,C,H,can,fav,rec,re:()=>upA(),isFav:k=>fav().includes(k),flip(k){const F=fav();store.set('fav',F.includes(k)?F.filter(x=>x!==k):[k,...F]);upA()},
     /* 해본 게임 적어 두기 */used(k){const L=rec();if(L[0]!==k){store.set('rec',[k,...L.filter(x=>x!==k)].slice(0,12));upA()}}}})();
 /* ───────── 설정 ───────── */
-const Cfg={open(){const n=Sv.list().length+(Sv.cur()?1:0)+Sv.olds().length+Co.keys().length;sheet(`<div id="cfB"><h2>설정</h2><button class="x" data-k="x" aria-label="닫기">×</button><div class="stk"><button data-k="snd">소리<small>${snd?'켜져 있어요. 누르면 꺼요':'꺼져 있어요. 누르면 켜요'}</small></button><button data-k="tv">캐릭터 게임 콜<small>${TVo.on?'켜져 있어요. 누르면 꺼요':'꺼져 있어요. 누르면 켜요'} · ${KID||!GAMES.sutda?'장기':'섯다, 맞고, 고스톱, 장기'}</small></button><button data-k="dg">연결 기록 보기<small>끊겼을 때 복사해서 보내면 이유를 찾을 수 있어요</small></button><button data-k="sv" ${n?'':'disabled'}>저장된 게임 지우기<small>${n?`지금 ${n}개 있어요`:'저장된 게임이 없어요'}</small></button><button data-k="all">이 폰에 있는 내 정보 모두 지우기<small>이름, 전적, 최고 기록, 즐겨찾기, 저장된 게임, 연결 기록</small></button></div><p class="cv">버전 ${VER}. 이 정보는 이 폰에만 있고 다른 곳으로 보내지 않아요.</p></div>`,'cfg');
+const Cfg={open(){const n=Sv.list().length+(Sv.cur()?1:0)+Sv.olds().length+Co.keys().length+Object.values(GAMES).filter(G=>G.keepGet?.()).length/* 빵집만 남아 있어도 지울 수 있어야 해요 */;sheet(`<div id="cfB"><h2>설정</h2><button class="x" data-k="x" aria-label="닫기">×</button><div class="stk"><button data-k="snd">소리<small>${snd?'켜져 있어요. 누르면 꺼요':'꺼져 있어요. 누르면 켜요'}</small></button><button data-k="tv">캐릭터 게임 콜<small>${TVo.on?'켜져 있어요. 누르면 꺼요':'꺼져 있어요. 누르면 켜요'} · ${KID||!GAMES.sutda?'장기':'섯다, 맞고, 고스톱, 장기'}</small></button><button data-k="dg">연결 기록 보기<small>끊겼을 때 복사해서 보내면 이유를 찾을 수 있어요</small></button><button data-k="sv" ${n?'':'disabled'}>저장된 게임 지우기<small>${n?`지금 ${n}개 있어요`:'저장된 게임이 없어요'}</small></button><button data-k="all">이 폰에 있는 내 정보 모두 지우기<small>이름, 전적, 최고 기록, 즐겨찾기, 저장된 게임, 연결 기록</small></button></div><p class="cv">버전 ${VER}. 이 정보는 이 폰에만 있고 다른 곳으로 보내지 않아요.</p></div>`,'cfg');
     $('cfB').onclick=async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;if(k==='snd'){$('bSnd').click();return this.open()}if(k==='tv'){TVo.toggle();return this.open()}dlg.close();if(k==='dg')return Dg.open();
-      if(k==='sv'&&await ask(`<h2>저장된 게임을 모두 지울까요?</h2><p>지우면 다시 이어할 수 없어요.</p>`,[['그냥 두기',0],['지우기',1,1]])){Sv.wipe();home();toast('저장된 게임을 지웠어요')}
+      if(k==='sv'&&await ask(`<h2>저장된 게임을 모두 지울까요?</h2><p>지우면 다시 이어할 수 없어요.${Object.values(GAMES).filter(G=>G.keepGet?.()).map(G=>' '+G.keepLost).join('')}</p>`,[['그냥 두기',0],['지우기',1,1]])){Sv.wipe();home();toast('저장된 게임을 지웠어요')}
       if(k==='all'&&await ask(`<h2>내 정보를 모두 지울까요?</h2><p>이름, 전적, 최고 기록, 즐겨찾기, 저장된 게임, 연결 기록이 사라져요. 되돌릴 수 없어요.</p>`,[['그냥 두기',0],['모두 지우기',1,1]])){Dg.clear();try{Object.keys(localStorage).filter(x=>x.startsWith('yk.')).forEach(x=>localStorage.removeItem(x))}catch(e){console.warn('정보 지우기 실패',e)}location.reload()}}}};
 document.querySelector('#home .pic').insertAdjacentHTML('beforeend','<button id="bCfg" aria-label="설정"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.700"/><circle cx="10" cy="17" r="2.700"/></svg></button>');$('bCfg').onclick=()=>Cfg.open();
 /* ───────── 파티 모드와 다음 게임 투표 ─────────
@@ -9392,9 +9395,10 @@ function openGame(k){const G=GAMES[k],sv=store.get('opt.'+k)||{},o=optOf(k,sv),L
   const tv=[2,3].filter(x=>Tm.can(k,x*2).length);if(tv.length){L.unshift({k:'_t',n:'팀전',v:[[0,'끄기'],...tv.map(x=>[x,x+'대'+x])]},{k:'_w',n:'팀전 방법',v:[[0,'각자 하기'],[1,'번갈아 하기']]});o._t=tv.includes(sv._t)?sv._t:0;o._w=sv._w?1:0}
   /* up이 붙은 설정(난이도처럼 먼저 고를 것)은 맨 위로 */L.sort((a,b)=>(b.up|0)-(a.up|0));
   const LL=()=>L.filter(p=>p.k==='_b'?!o._t&&p.v.length>1:p.k==='_w'?o._t&&Tm.can(k,o._t*2).length>1:true);
-  sheet(`<div class="ic">${icon(k)}</div><h2>${G.name} <em class="pn">${ppl(G)}</em></h2><p>${G.line}</p><button id="g4" class="x" aria-label="닫기">×</button><button id="g5" class="x fv" aria-label="즐겨찾기" aria-pressed="${GL.isFav(k)}">${GL.isFav(k)?'★':'☆'}</button><button id="g3" class="ln">그림으로 보는 게임 방법</button><div id="oo">${optHtml(LL(),o)}</div>${G.solo&&!G.one?'<button id="g0" class="ln">혼자 기록 도전</button>':''}<div class="row stick${G.one?' g3r':''}">${G.one?`<button id="g0" class="go">${G.one}</button>`:''}<button id="g2">방 만들기</button><button${G.one?'':' class="go"'} id="g1">컴퓨터와 하기</button></div>`,'setup');
+  sheet(`<div class="ic">${icon(k)}</div><h2>${G.name} <em class="pn">${ppl(G)}</em></h2><p>${G.line}</p><button id="g4" class="x" aria-label="닫기">×</button><button id="g5" class="x fv" aria-label="즐겨찾기" aria-pressed="${GL.isFav(k)}">${GL.isFav(k)?'★':'☆'}</button><button id="g3" class="ln">그림으로 보는 게임 방법</button><div id="oo">${optHtml(LL(),o)}</div>${G.keepGet?.()?'<button id="g6" class="ln">처음부터 새로 하기</button>':''}${G.solo&&!G.one?'<button id="g0" class="ln">혼자 기록 도전</button>':''}<div class="row stick${G.one?' g3r':''}">${G.one?`<button id="g0" class="go">${G.one}</button>`:''}<button id="g2">방 만들기</button><button${G.one?'':' class="go"'} id="g1">컴퓨터와 하기</button></div>`,'setup');
   $('oo').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;o[b.dataset.o]=+b.dataset.v;store.set('opt.'+k,o);$('oo').innerHTML=optHtml(LL(),o)};
   $('g1').onclick=()=>{dlg.close();local(k,o,BOTS.slice(0,o._t?o._t*2-1:o._b||1))};if(G.solo)$('g0').onclick=()=>{dlg.close();local(k,o,[])};
+  if($('g6'))$('g6').onclick=async()=>{dlg.close();if(!await ask(`<h2>처음부터 새로 할까요?</h2><p>${G.keepLost} 되돌릴 수 없어요.</p>`,[['그냥 두기',0],['지우고 새로 하기',1,1]]))return openGame(k);Sv.fresh(k);Sv.draw();local(k,o,[])};
   $('g2').onclick=()=>{dlg.close();canP2P()?openRoom(null,k,o):noP2P()};$('g3').onclick=()=>rules(k,()=>openGame(k));$('g4').onclick=()=>dlg.close();$('g5').onclick=()=>{GL.flip(k);const f=GL.isFav(k),b=$('g5');b.textContent=f?'★':'☆';b.setAttribute('aria-pressed',f);clack(2);toast(f?'즐겨찾기에 넣었어요':'즐겨찾기에서 뺐어요')}}
 /* 주사위를 굴려 이름 짓기 (최대 10자) */
 const NA=['졸린','배고픈','신난','수상한','용감한','느긋한','엉뚱한','반짝이는','잠자는','춤추는','노래하는','도망가는','똑똑한','행운의','전설의','투덜대는','수줍은','날쌘','구르는','간식먹는'],NB=['너구리','고양이','펭귄','수달','감자','두더지','문어','햄스터','만두','오리','판다','고래','호랑이','다람쥐','붕어빵','도깨비','해적','거북이','부엉이','알파카'];
