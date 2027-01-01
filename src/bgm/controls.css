@@ -1,0 +1,45 @@
+#gameAudio {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+button[data-audio] svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  margin: auto;
+  pointer-events: none;
+}
+
+#top #gameAudio button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-width: 38px;
+  padding: 0;
+}
+
+@media (max-width: 480px) {
+  #top #gameAudio {
+    grid-row: 1 / span 2;
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 475px) {
+  .room #top #gameAudio {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .room #top #gameAudio button {
+    min-height: 30px;
+  }
+
+  .room #top #gameAudio svg {
+    width: 17px;
+    height: 17px;
+  }
+}

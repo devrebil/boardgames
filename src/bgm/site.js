@@ -72,7 +72,7 @@
   }
 
   document.addEventListener('click', event => {
-    if (!event.isTrusted || !event.target.closest || event.target.closest('#bgm-settings')) return;
+    if (!event.isTrusted || !event.target.closest || event.target.closest('#bgm-settings,[data-audio]')) return;
     const state = player.snapshot();
     // Some browsers require a new gesture after an asynchronous room join.
     if (state.game && state.message && !state.blocked) player.activate();
