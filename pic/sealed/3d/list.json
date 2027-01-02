@@ -1,0 +1,36 @@
+{
+  "sprites": [
+    "door",
+    "cctv",
+    "lab-bench",
+    "centrifuge",
+    "coffee",
+    "lab-desk",
+    "window",
+    "chem-cabinet",
+    "gas-pipe",
+    "body",
+    "server-rack",
+    "console",
+    "server-desk",
+    "terminal",
+    "kiosk",
+    "bookshelf",
+    "reading-table",
+    "file-cabinet",
+    "guard-desk",
+    "record-stand",
+    "low-cabinet",
+    "final-table"
+  ],
+  "textures": [
+    "lab-wall",
+    "lab-floor",
+    "server-wall",
+    "server-floor",
+    "archive-wall",
+    "archive-floor",
+    "final-wall",
+    "final-floor"
+  ]
+}
