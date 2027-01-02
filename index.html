@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><!--v108-->
+<html lang="ko"><!--v109-->
 <head>
 <meta charset="utf-8">
 <title>BOARD GAMES</title>
@@ -9005,7 +9005,7 @@ const Intro={open_:false,
     const g=$('hwGo');$('hwX').hidden=!h;g.disabled=!h&&!!me?.rdy;g.textContent=me?.rdy?h?'안 기다리고 시작':'준비했어요':H.length<2?'시작하기':'준비됐어요';
     if(h&&H.length&&n===H.length)setTimeout(()=>{const q=R.s;if(q&&q===R.s&&q.how&&q.phase==='lobby'&&q.players.every(p=>p.bot||!p.on||p.aw||p.rdy))R.begin()},H.length>1?350:0)}};
 /* ───────── 방(규칙은 방장 화면에서만 실행) ───────── */
-VER=108,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+VER=109,PRE='boardgame-room-v5-',newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
 /* 방 코드는 늘 네 글자: 숫자나 영어. 큰 글자와 작은 글자를 구분해요 */
 const codeOf=v=>{const c=String(v||'').replace(/[^A-Za-z0-9]/g,'');return c.length===4?c:''},myCode=()=>codeOf(store.get('mycode'));
 /* 방마다 붙는 숨은 번호: 4자리 코드가 같아도 다른 방인 걸 알아채요. 초대 링크에도 들어가요 */
@@ -10291,7 +10291,7 @@ const St=(()=>{const FM=60,HM=30,NO=['','나','방장','게스트','친구'],RT=
   return T})();
 document.querySelector('#home .pic').insertAdjacentHTML('beforeend','<button id="bSt"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>내 전적</button>');$('bSt').onclick=()=>St.open();
 
-window.__yc={TaR,TaQ,SpR,SpQ,SpP,SuR,CtR,SuQ,Kb,BfR,SaR,BkR,BkU,PuUI,TVo,HwPx,Co,BoSnd,HwSn,HwPu,HwPile,Hw,HwC,ChR,JgR,BdR,BrRun,Brain,Brd3,EG,Eg,Intro,Pt,St,ToS,ToB,ToA,ToZ,CoopSix,Talk,Sv,GL,Sig,Pz,Dg,Clk,BuE,BuD,HOW,Inf,HGL,HGO,SvS,MjA,Sn3,GgE,SwE,JlE,Sw3,Jl3,TuS,Tu3,Bj3,CuP,CuR,Cu3,Cu2,BoP,BoR,Bo3,Halli3,LW,Tm,Map3,MC,Roach3,Ham3,Shake,combo,lmk,CU,peg,PlPhy,Pl3,PlTex,Wide,PLR,PLN,P3,R,Net,GAMES,pts,Tray,OM};
+window.__yc={KID,TaR,TaQ,SpR,SpQ,SpP,SuR,CtR,SuQ,Kb,BfR,SaR,BkR,BkU,PuUI,TVo,HwPx,Co,BoSnd,HwSn,HwPu,HwPile,Hw,HwC,ChR,JgR,BdR,BrRun,Brain,Brd3,EG,Eg,Intro,Pt,St,ToS,ToB,ToA,ToZ,CoopSix,Talk,Sv,GL,Sig,Pz,Dg,Clk,BuE,BuD,HOW,Inf,HGL,HGO,SvS,MjA,Sn3,GgE,SwE,JlE,Sw3,Jl3,TuS,Tu3,Bj3,CuP,CuR,Cu3,Cu2,BoP,BoR,Bo3,Halli3,LW,Tm,Map3,MC,Roach3,Ham3,Shake,combo,lmk,CU,peg,PlPhy,Pl3,PlTex,Wide,PLR,PLN,P3,R,Net,GAMES,pts,Tray,OM};
 }
 </script>
 
@@ -10299,11 +10299,16 @@ window.__yc={TaR,TaQ,SpR,SpQ,SpP,SuR,CtR,SuQ,Kb,BfR,SaR,BkR,BkU,PuUI,TVo,HwPx,Co
      기존 게임 로직·레이아웃은 건드리지 않고, 따로 붙는 CSS + JS 블록이에요.
      · 게임 설정 창(#dlg.setup)과 게임 설명 창(#dlg.how)에 [🏆 명예의 전당] 버튼을 넣어요.
      · 명예의 전당 창은 조회 전용이에요(전체 공개 순위 group=''만 조회).
-     · 게임이 끝난 결과 창이 뜨면 이번 판 기록을 POST /api/score 로 한 판당 1회만 자동 등록해요.
+     · 일반용은 결과를 자동 등록하고 어린이용은 익명 이름을 확인하고 직접 공개를 선택할 때만 한 판당 1회 등록해요.
        성공(201)하면 화면 아래 작은 토스트를 3초만 보여 주고, 실패는 게임을 방해하지 않게 조용히 넘겨요.
      · API 문서: work/boardgames-rank/README_API.md (GET /api/rank · POST /api/score) -->
 <style id="hofCss">
 #dlg .hof-launch{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;letter-spacing:-.01em}
+#dlg .hof-choice{margin:14px 0 10px;padding:12px;border:1px solid var(--soft);border-radius:14px;background:var(--paper);color:var(--ink);text-align:left}
+#dlg .hof-choice p{margin:0 0 8px;font-size:13px;line-height:1.5}
+#dlg .hof-choice .hof-choice-actions{display:flex;flex-wrap:wrap;gap:6px}
+#dlg .hof-choice button{flex:1;min-height:44px;padding:8px;font-size:13px;background:var(--soft);font-weight:600}
+#dlg .hof-choice button:disabled{opacity:.65}
 #dlg .row .hof-how{flex:1 0 100%;min-height:48px;margin:0;font-size:15px}
 #hofDlg{padding:0;width:min(460px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:92vh;border-radius:22px;background:var(--paper);color:var(--ink);overflow:hidden}
 #hofDlg[open]{display:flex}
@@ -10344,7 +10349,8 @@ try {
   const API = 'https://boardgames-rank.rebil85.workers.dev';
   const NICK_MAX = 16;
   const CTRL_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g;
-  const LS_NICK = 'hof.nick', LS_AUTO_NICK = 'hof.autoNick';
+  const HOF_PRIVATE = window.__yc?.KID !== 0;
+  const LS_NICK = 'hof.nick', LS_AUTO_NICK = HOF_PRIVATE ? 'hof.kids.autoNick' : 'hof.autoNick';
   const el = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -10630,6 +10636,7 @@ try {
     return n;
   }
   function pickNickname() {
+    if (HOF_PRIVATE) return autoNick();
     try { const v = clipNick(el('nick') && el('nick').value); if (v) return v; } catch (e) {}
     try {
       const raw = localStorage.getItem('yc.nick');
@@ -10778,11 +10785,66 @@ try {
     } catch (e) { return false; }
   }
 
+  /* 어린이용: 기록은 기본 비공개. 이번 판의 익명 별칭을 보여 주고 직접 선택한 때만 전송한다. */
+  const kidDone = new Set();
+  function kidRoundKey(s) {
+    return s && s.rid ? String(s.rid) + '|' + roundKeyOf(s) : '';
+  }
+  function kidRoundDone(s) {
+    const k = kidRoundKey(s);
+    return isRoundDone(s) || (!!k && kidDone.has(k));
+  }
+  function markKidDone(s) {
+    markRoundDone(s);
+    const k = kidRoundKey(s);
+    if (k) kidDone.add(k);
+  }
+  function showKidChoice(s, game, mode, rec) {
+    const d = el('dlg'), row = d && d.querySelector('.row');
+    if (!row || !row.parentNode || kidRoundDone(s)) return null;
+    const rk = roundKeyOf(s);
+    let panel = d.querySelector('#hofKidChoice');
+    if (panel && panel.hofRound === s && panel.hofRoundKey === rk) return panel;
+    if (panel) panel.remove();
+    const nickname = autoNick();
+    panel = document.createElement('section');
+    panel.id = 'hofKidChoice'; panel.className = 'hof-choice';
+    panel.setAttribute('aria-label', '공개 랭킹 선택');
+    panel.hofRound = s; panel.hofRoundKey = rk;
+    const hint = document.createElement('p');
+    hint.textContent = '이번 판은 기본 비공개예요. 공개하면 ' + nickname + ' 이름과 이번 기록을 모두가 볼 수 있어요.';
+    const actions = document.createElement('div'); actions.className = 'hof-choice-actions';
+    const skip = document.createElement('button'); skip.type = 'button'; skip.textContent = '비공개로 두기';
+    const publish = document.createElement('button'); publish.type = 'button'; publish.textContent = '공개 랭킹에 올리기';
+    function current() {
+      const R = window.__yc && window.__yc.R;
+      return panel.isConnected && isEndDialogShown() && R && R.cur === s && roundKeyOf(s) === rk && !kidRoundDone(s);
+    }
+    function settle(msg) {
+      markKidDone(s);
+      hint.textContent = msg;
+      skip.disabled = true; publish.disabled = true;
+    }
+    hook(skip, () => { if (current()) settle('이번 판은 공개하지 않았어요.'); });
+    hook(publish, () => {
+      if (!current()) return;
+      const body = { game: game, mode: mode, metric: rec.metric, nickname: nickname, value: rec.value };
+      if (rec.metric === 'stage' && rec.stage != null) body.stage = rec.stage;
+      settle('공개 랭킹 등록을 요청했어요. 성공하면 알림이 나타나요.');
+      lastAuto = { ok: null, body: body, at: Date.now() };
+      postScore(body, rec);
+    });
+    actions.appendChild(skip); actions.appendChild(publish);
+    panel.appendChild(hint); panel.appendChild(actions);
+    row.parentNode.insertBefore(panel, row);
+    return panel;
+  }
+
   function maybeAutoSubmit() {
     try {
       if (!isEndDialogShown()) return null;
       const y = window.__yc, R = y.R, s = R.cur;
-      if (isRoundDone(s)) return null;
+      if (HOF_PRIVATE ? kidRoundDone(s) : isRoundDone(s)) return null;
       const game = String(s.game || '').toLowerCase();
       if (!GAME_RE.test(game) || !RANK_TABLE[game]) return null;
       const mode = R.mode === 'solo' ? 'solo' : 'multi';
@@ -10790,6 +10852,7 @@ try {
       if (!ctx) return null;
       const rec = autoRecord(ctx, game, mode);
       if (!rec || rec.value == null) return null;
+      if (HOF_PRIVATE) { showKidChoice(s, game, mode, rec); return null; }
       markRoundDone(s); /* 응답을 기다리기 전에 잠가 둬요 — 결과 창을 다시 열거나 모달을 여닫아도 두 번 올리지 않아요 */
       const nickname = pickNickname();
       const body = { game: game, mode: mode, metric: rec.metric, nickname: nickname, value: rec.value };
