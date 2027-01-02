@@ -10294,24 +10294,25 @@ return (() => {
 /* ── 배경음: 파일 없이 Web Audio로 만드는 어두운 반복음 ──
    낮은 울림 위에 천천히 바뀌는 단조 화음, 가끔 울리는 종소리와 심장 소리. 폰 스피커에서도 들리게 중음대를 같이 깔아요.
    사이트 배경음악 켜기 설정(yc.bgm.v1)을 처음 값으로 따라요 */
-const SlBgm=(()=>{let ac=null,master=null,timer=0,tick=0,live=false,dk=false,pad=[],chord=0;
+const SlBgm=(()=>{let ac=null,master=null,timer=0,tick=0,live=false,dk=false,pad=[],chord=0,srcs=[];
   const pref=()=>{try{return JSON.parse(localStorage.getItem('yc.bgm.v1')||'null')||{}}catch(e){return{}}};
   let on=store.get('sealed.bgm')??(pref().enabled!==false);
   /* 가단조: Am - F - Dm - E */
   const CH=[[220,261.63,329.63],[174.61,220,261.63],[146.83,174.61,220],[164.81,207.65,246.94]];
-  function build(){if(ac)return true;const A=window.AudioContext||window.webkitAudioContext;if(!A){console.warn('배경음: 이 브라우저는 Web Audio가 없어요');return false}
-    try{ac=new A()}catch(e){console.warn('배경음을 켤 수 없어요',e);return false}
+  /* 사이트 효과음과 같은 소리 장치(actx)를 같이 써요. 게임 시작 버튼을 누를 때 이미 소리가 허락돼 있어서 첫 장면부터 바로 나와요 */
+  function build(){if(ac)return true;const c=audio(true);if(!c){console.warn('배경음: 이 브라우저는 소리 장치를 못 써요');return false}
+    ac=c;srcs=[];const S=o=>{srcs.push(o);o.start();return o};
     master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
     /* 낮은 울림(큰 스피커용) + 한 옥타브 위(폰 스피커용) */
     const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.Q.value=3;lp.connect(master);
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.05;lg.gain.value=300;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
-    [[55,'sawtooth',.06],[55.4,'sawtooth',.05],[110,'sawtooth',.05],[164.8,'triangle',.05]].forEach(([f,t,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(lp);o.start()});
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.05;lg.gain.value=300;lfo.connect(lg);lg.connect(lp.frequency);S(lfo);
+    [[55,'sawtooth',.06],[55.4,'sawtooth',.05],[110,'sawtooth',.05],[164.8,'triangle',.05]].forEach(([f,t,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(lp);S(o)});
     /* 천천히 바뀌는 화음 */
     const pf=ac.createBiquadFilter();pf.type='lowpass';pf.frequency.value=1400;pf.connect(master);
-    pad=CH[0].map(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(pf);o.start();return o});
+    pad=CH[0].map(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(pf);return S(o)});
     /* 바람 소리 */
     const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.5;
-    const ns=ac.createBufferSource();ns.buffer=buf;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=800;bp.Q.value=.7;const ng=ac.createGain();ng.gain.value=.03;ns.connect(bp);bp.connect(ng);ng.connect(master);ns.start();return true}
+    const ns=ac.createBufferSource();ns.buffer=buf;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=800;bp.Q.value=.7;const ng=ac.createGain();ng.gain.value=.03;ns.connect(bp);bp.connect(ng);ng.connect(master);S(ns);return true}
   function next(){chord=(chord+1)%CH.length;const t=ac.currentTime;pad.forEach((o,i)=>{o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(o.frequency.value,t);o.frequency.linearRampToValueAtTime(CH[chord][i],t+2.5)})}
   function bell(){const t=ac.currentTime,c=CH[chord],f=c[Math.random()*c.length|0]*2;[1,2.01].forEach((m,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(i?.03:.11,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+3.5);o.connect(g);g.connect(master);o.start(t);o.stop(t+3.6)})}
   function beat(){const t=ac.currentTime;[0,.32].forEach(d=>{[[60,38,.16],[150,90,.07]].forEach(([a,b,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.25);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(v,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);o.connect(g);g.connect(master);o.start(t+d);o.stop(t+d+.32)})})}
@@ -10323,10 +10324,13 @@ const SlBgm=(()=>{let ac=null,master=null,timer=0,tick=0,live=false,dk=false,pad
   function kick(){if(!live||!on)return;if(!build())return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){console.warn('배경음: 무음 모드 설정 실패',e)}
     if(ac.state!=='running')ac.resume().then(()=>fade(level())).catch(e=>console.warn('배경음을 못 틀었어요',e));fade(level())}
   const poke=()=>kick(),EV=['pointerup','touchend','click','keydown'];
-  const vis=()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(e=>console.warn('배경음 멈춤 오류',e));else kick()};
+  const vis=()=>{if(!ac)return;if(document.hidden)fade(0);else kick()};
+  /* 사이트 어디서든 손을 뗄 때 소리 장치를 깨워 둬요(게임 시작 버튼 포함). 켜지면 더는 안 들어요 */
+  const wake=()=>{const c=audio(true);if(!c)return;if(c.state==='running'){UE.forEach(e=>document.removeEventListener(e,wake,true));return}c.resume().catch(e=>console.warn('소리 장치 깨우기 실패',e))},UE=['touchend','click','keydown'];
+  UE.forEach(e=>document.addEventListener(e,wake,true));
   return{on:()=>on,
     start(){live=true;dk=false;EV.forEach(e=>document.addEventListener(e,poke,true));document.addEventListener('visibilitychange',vis);kick();loop()},
-    stop(){live=false;clearTimeout(timer);EV.forEach(e=>document.removeEventListener(e,poke,true));document.removeEventListener('visibilitychange',vis);if(ac){const a=ac;ac=null;master=null;pad=[];a.close().catch(e=>console.warn('배경음 끄기 오류',e))}},
+    stop(){live=false;clearTimeout(timer);EV.forEach(e=>document.removeEventListener(e,poke,true));document.removeEventListener('visibilitychange',vis);if(ac){srcs.forEach(o=>{try{o.stop()}catch(e){console.warn('배경음 끄기 오류',e)}});try{master.disconnect()}catch(e){console.warn('배경음 끄기 오류',e)}ac=null;master=null;pad=[];srcs=[]}},
     toggle(){on=!on;store.set('sealed.bgm',on);if(on)kick();else fade(0)},
     duck(v){v=!!v;if(v===dk)return;dk=v;if(ac)fade(level());else if(!v)kick()}}})();
 
