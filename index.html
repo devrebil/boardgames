@@ -10471,7 +10471,7 @@ GAMES.sealed={name:'봉인된 연구소',one:'혼자 조사하기',line:'3D 방�
 <button type="button" class="slHelpB" id="slHelpB" hidden aria-label="조작 방법 보기">? 조작</button>
 <div class="l3-bottom"><div class="slCtl" id="slCtl" role="group" aria-label="3D 조작"><button type="button" class="slMode" id="slMode" aria-pressed="false">돌리기</button><button type="button" data-n="l" aria-label="왼쪽">◀</button><button type="button" data-n="u" aria-label="위">▲</button><button type="button" data-n="d" aria-label="아래">▼</button><button type="button" data-n="r" aria-label="오른쪽">▶</button><button type="button" data-n="i" aria-label="확대">＋</button><button type="button" data-n="o" aria-label="축소">－</button></div><div class="l3-slots" id="l3Slots"></div><button type="button" class="l3-btn" id="l3CodeBtn">코드 입력</button></div>
 <div class="l3-pad" id="l3Pad" hidden><div class="pad"><h4>제어 패널 · 4자리 코드</h4><div class="pad-disp" id="l3PadDisp"></div><div class="pad-keys" id="l3PadKeys"></div><div class="pad-msg" id="l3PadMsg"></div><button type="button" class="btn ghost pad-close" id="l3PadClose">닫기</button></div></div></div>
-<button class="slSide" id="slNoteB" aria-label="단서 수첩">${slIco.note}수첩<em class="slBadge blue" id="slNb"></em></button>
+<button class="slSide" id="slNoteB" aria-label="단서 수첩">${slIco.note}수첩<em class="slBadge blue" id="slNbBadge"></em></button>
 <button class="slSide" id="slChatB" data-x="bChat" aria-label="채팅" hidden>${slIco.chat}채팅<em class="slBadge" id="slCb"></em></button>
 <aside class="slNote" id="slNote" aria-label="단서 수첩"><div class="slHead"><h3 id="slNoteT">단서 수첩</h3><button class="btn ghost" id="slNoteX">닫기</button></div>
 <div class="slBody"><div class="slStat" id="slStat"></div><div class="sec" id="slDgS"><h4>찾은 숫자</h4><div class="digits" id="slDg"></div></div>
@@ -10546,8 +10546,8 @@ GAMES.sealed={name:'봉인된 연구소',one:'혼자 조사하기',line:'3D 방�
     this.sheet_(`<h3>${esc(h.name)}</h3><div class="body" id="slHs">${this.txt_(h.text)}</div><div class="sub">${n?'점선 단어를 누르면 단서 수첩에 모여요.':'모을 단어가 없어요.'}</div><div class="l3-row"><button class="btn secondary" id="slShX">닫기</button></div>`);
     $('slShX').onclick=()=>this.closeSheet_();
     $('slHs').onclick=e=>{const el=e.target.closest('.w');if(!el)return;const cat=el.dataset.cat,w=el.dataset.word,id=cat+':'+w;if(L.words.has(id))return toast('이미 모은 단어예요: '+w);L.words.set(id,{cat,word:w,fresh:true});$('slHs').querySelectorAll('.w').forEach(x=>{if(x.dataset.cat===cat&&x.dataset.word===w)x.classList.add('got')});clack(2);toast(`수첩에 적었어요 · ${C[cat].label}: ${w}`);
-      if(!$('slNote').classList.contains('open')){L.fresh++;const b=$('slNb');b.textContent='+'+L.fresh;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}this.save_();this.note_()}},
-  side_(){const e=$('slNote'),o=!e.classList.contains('open');e.classList.toggle('open',o);if(o){this.L.fresh=0;$('slNb').classList.remove('show');this.note_()}},
+      if(!$('slNote').classList.contains('open')){L.fresh++;const b=$('slNbBadge');b.textContent='+'+L.fresh;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}this.save_();this.note_()}},
+  side_(){const e=$('slNote'),o=!e.classList.contains('open');e.classList.toggle('open',o);if(o){this.L.fresh=0;$('slNbBadge').classList.remove('show');this.note_()}},
   note_(){const s=R.cur,L=this.L;if(!this.M||!L||!s?.g||!$('slNote'))return;const g=s.g,i=L.view,rid=SL_IDS[i],room=this.rooms[rid],F=L.filled[rid],C=SlCase.CATS,res=SlCase.checkRoom(room,F),done=!!g.sv[i];
     $('slStat').innerHTML=(i<3?`<span class="${g.ck[i]?'ok':''}">문 코드 ${g.ck[i]?'풀림':'잠김'}</span>`:'')+`<span class="${done?'ok':''}">빈칸 추리 ${done?'완료':`${res.total-res.empty}/${res.total}`}</span>`;
     $('slDgS').hidden=i===3;$('slDg').innerHTML=L.digits[rid].map(d=>`<span>${esc(d||'?')}</span>`).join('');
