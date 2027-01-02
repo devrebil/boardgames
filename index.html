@@ -1084,10 +1084,19 @@ html.slF #talkBk{background:none}
 @media (prefers-reduced-motion:reduce){#slW :is(.slNote,.l3-toast){transition:none}#slW :is(.slBadge.show,.shake,.slRot i){animation:none}}
 /* 장면: 왼쪽 폴라로이드, 오른쪽 글 */
 #slW .slNarr .box{display:block}
-#slW .slNarr .box.ph{max-width:1040px;display:grid;grid-template-columns:minmax(0,min(46vw,calc((100dvh - 120px)*1.2))) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:center}
+/* 사진이 있는 장면: 폴라로이드 한 장을 화면 높이에 맞추고, 글은 사진 아래쪽에 반투명 띠로 겹쳐요. 흰 여백엔 손글씨 제목 */
+#slW .slNarr.ph{padding:10px calc(14px + var(--sr)) 10px calc(14px + var(--sl))}
+#slW .slNarr .box.ph{max-width:none;display:flex;justify-content:center;align-items:center}
+#slW .slNarr .box.ph .slNP{width:min(100%,920px,calc((100dvh - 20px - 2.9rem) / .725))}
+#slW .slNarr .box.ph .slPol figcaption{font-size:clamp(.95rem,3.4vh,1.25rem);padding:.35em .4em .5em;min-height:0;letter-spacing:.02em}
+#slW .slNC.ov{position:absolute;left:0;right:0;bottom:0;z-index:2;max-height:74%;display:flex;flex-direction:column;padding:14px 12px 8px;background:linear-gradient(to top,rgba(8,12,20,.9) 0,rgba(8,12,20,.82) 78%,rgba(8,12,20,0) 100%);color:#f1ede2}
+#slW .slNC.ov .lbl{margin-bottom:3px;font-size:.66rem;flex:none}
+#slW .slNC.ov .txt{min-height:0;max-height:none;flex:0 1 auto;overflow-y:auto;font-size:clamp(.74rem,2.2vh,.95rem);line-height:1.48;color:#f1ede2;text-shadow:0 1px 2px #000;overscroll-behavior:contain}
+#slW .slNC.ov .act{margin-top:6px;flex:none}
+#slW .slNC.ov .act .btn{padding:5px 14px;font-size:.82rem;min-height:34px}
 #slW .slNP:empty{display:none}
 #slW .slNC{min-width:0}
-#slW .slNarr .txt{max-height:calc(100dvh - 150px);overflow-y:auto;font-size:clamp(.92rem,2.3vh,1.05rem)}
+#slW .slNarr .slNC:not(.ov) .txt{max-height:calc(100dvh - 150px);overflow-y:auto;font-size:clamp(.92rem,2.3vh,1.05rem)}
 /* 폴라로이드(그림 파일이 없으면 빈 틀) */
 .slPol{margin:0;background:#f6f3ea;padding:5% 5% 0;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.55),0 1px 0 #fff inset;transform:rotate(var(--tilt,0deg));color:#1d2838}
 .slPolI{position:relative;aspect-ratio:4/3;background:#151a22;overflow:hidden}
@@ -9641,7 +9650,8 @@ return (() => {
     const ar = canvas.width / canvas.height;
     const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
     const sz = bb.getSize(new THREE.Vector3()), cn = bb.getCenter(new THREE.Vector3()), E = 0.006;
-    const mk = (fw, fh) => { let w = fw, h = fw / ar; if (h > fh) { h = fh; w = fh * ar; } const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.userData.noPick = true; m.userData.skin = true; return [m, h]; };
+    const tall = s.key === 'gas-pipe';   // 긴 배관은 그림을 위아래로 늘려 벽 끝까지 채워요
+    const mk = (fw, fh) => { let w = fw, h = fw / ar; if (h > fh) { h = fh; w = fh * ar; } if (tall) h = fh; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.userData.noPick = true; m.userData.skin = true; return [m, h]; };
     const faces = s.key === 'body' ? ['top'] : s.key === 'cctv' ? ['+x', '-x'] : [Math.abs(Math.sin(s.rotY || 0)) > 0.5 ? (Math.sin(s.rotY) > 0 ? '+x' : '-x') : (Math.cos(s.rotY || 0) >= 0 ? '+z' : '-z')];
     faces.forEach(f => {
       if (f === 'top') {
@@ -10282,29 +10292,41 @@ return (() => {
 
 };
 /* ── 배경음: 파일 없이 Web Audio로 만드는 어두운 반복음 ──
-   낮게 깔리는 소리, 바람 소리, 가끔 울리는 종소리와 심장 소리. 사이트 배경음악 켜기 설정을 처음 값으로 따라요 */
-const SlBgm=(()=>{let ac=null,master=null,timer=0,tick=0,live=false,dk=false;
-  const site=()=>{try{const v=JSON.parse(localStorage.getItem('yc.bgm.v1')||'null');return v?v.enabled!==false:true}catch(e){return true}};
-  let on=store.get('sealed.bgm')??site();
-  const SC=[0,3,5,7,10,12,15];
-  function build(){if(ac)return true;try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){console.warn('배경음을 켤 수 없어요',e);return false}
+   낮은 울림 위에 천천히 바뀌는 단조 화음, 가끔 울리는 종소리와 심장 소리. 폰 스피커에서도 들리게 중음대를 같이 깔아요.
+   사이트 배경음악 켜기 설정(yc.bgm.v1)을 처음 값으로 따라요 */
+const SlBgm=(()=>{let ac=null,master=null,timer=0,tick=0,live=false,dk=false,pad=[],chord=0;
+  const pref=()=>{try{return JSON.parse(localStorage.getItem('yc.bgm.v1')||'null')||{}}catch(e){return{}}};
+  let on=store.get('sealed.bgm')??(pref().enabled!==false);
+  /* 가단조: Am - F - Dm - E */
+  const CH=[[220,261.63,329.63],[174.61,220,261.63],[146.83,174.61,220],[164.81,207.65,246.94]];
+  function build(){if(ac)return true;const A=window.AudioContext||window.webkitAudioContext;if(!A){console.warn('배경음: 이 브라우저는 Web Audio가 없어요');return false}
+    try{ac=new A()}catch(e){console.warn('배경음을 켤 수 없어요',e);return false}
     master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
-    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;lp.Q.value=4;lp.connect(master);
-    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.05;lg.gain.value=220;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
-    [55,55.4,82.4].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=i===2?'sine':'sawtooth';o.frequency.value=f;g.gain.value=i===2?.16:.07;o.connect(g);g.connect(lp);o.start()});
+    /* 낮은 울림(큰 스피커용) + 한 옥타브 위(폰 스피커용) */
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.Q.value=3;lp.connect(master);
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.05;lg.gain.value=300;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+    [[55,'sawtooth',.06],[55.4,'sawtooth',.05],[110,'sawtooth',.05],[164.8,'triangle',.05]].forEach(([f,t,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(lp);o.start()});
+    /* 천천히 바뀌는 화음 */
+    const pf=ac.createBiquadFilter();pf.type='lowpass';pf.frequency.value=1400;pf.connect(master);
+    pad=CH[0].map(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(pf);o.start();return o});
+    /* 바람 소리 */
     const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.5;
-    const ns=ac.createBufferSource();ns.buffer=buf;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.7;const ng=ac.createGain();ng.gain.value=.025;ns.connect(bp);bp.connect(ng);ng.connect(master);ns.start();return true}
-  function bell(){const t=ac.currentTime,f=440*Math.pow(2,(SC[Math.random()*SC.length|0]-12)/12);[1,2.01].forEach((m,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(i?.02:.06,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+3.5);o.connect(g);g.connect(master);o.start(t);o.stop(t+3.6)})}
-  function beat(){const t=ac.currentTime;[0,.32].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(60,t+d);o.frequency.exponentialRampToValueAtTime(38,t+d+.25);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.12,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);o.connect(g);g.connect(master);o.start(t+d);o.stop(t+d+.32)})}
-  function loop(){clearTimeout(timer);if(!live)return;timer=setTimeout(loop,2000);if(!ac||!on||dk||ac.state!=='running')return;tick++;try{if(Math.random()<.55)bell();if(tick%4===0)beat()}catch(e){console.warn('배경음 소리 오류',e)}}
+    const ns=ac.createBufferSource();ns.buffer=buf;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=800;bp.Q.value=.7;const ng=ac.createGain();ng.gain.value=.03;ns.connect(bp);bp.connect(ng);ng.connect(master);ns.start();return true}
+  function next(){chord=(chord+1)%CH.length;const t=ac.currentTime;pad.forEach((o,i)=>{o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(o.frequency.value,t);o.frequency.linearRampToValueAtTime(CH[chord][i],t+2.5)})}
+  function bell(){const t=ac.currentTime,c=CH[chord],f=c[Math.random()*c.length|0]*2;[1,2.01].forEach((m,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(i?.03:.11,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+3.5);o.connect(g);g.connect(master);o.start(t);o.stop(t+3.6)})}
+  function beat(){const t=ac.currentTime;[0,.32].forEach(d=>{[[60,38,.16],[150,90,.07]].forEach(([a,b,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(a,t+d);o.frequency.exponentialRampToValueAtTime(b,t+d+.25);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(v,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.3);o.connect(g);g.connect(master);o.start(t+d);o.stop(t+d+.32)})})}
+  function loop(){clearTimeout(timer);if(!live)return;timer=setTimeout(loop,2000);if(!ac||!on||dk||ac.state!=='running')return;tick++;try{if(tick%4===0)next();if(Math.random()<.5)bell();if(tick%4===2)beat()}catch(e){console.warn('배경음 소리 오류',e)}}
   function fade(v){if(!ac)return;const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(v,t+1.2)}
-  const level=()=>on&&!dk?.32:0;
-  /* 폰은 손가락으로 누른 뒤에만 소리를 낼 수 있어요 */
-  function kick(){if(!live||!on)return;if(!build())return;if(ac.state==='suspended')ac.resume().catch(e=>console.warn('배경음을 못 틀었어요',e));fade(level())}
-  const poke=()=>kick();
+  /* 사이트 음량(기본 27%)을 따라가되 너무 작지 않게 */
+  const level=()=>{if(!on||dk)return 0;const v=Number(pref().volume);return .55*Math.min(1.6,Math.max(.25,Number.isFinite(v)?v/.27:1))};
+  /* 폰은 손가락을 뗄 때(터치 끝·클릭)만 소리를 켤 수 있어요. 누를 때(pointerdown)는 허락이 안 나요 */
+  function kick(){if(!live||!on)return;if(!build())return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){console.warn('배경음: 무음 모드 설정 실패',e)}
+    if(ac.state!=='running')ac.resume().then(()=>fade(level())).catch(e=>console.warn('배경음을 못 틀었어요',e));fade(level())}
+  const poke=()=>kick(),EV=['pointerup','touchend','click','keydown'];
+  const vis=()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(e=>console.warn('배경음 멈춤 오류',e));else kick()};
   return{on:()=>on,
-    start(){live=true;dk=false;document.addEventListener('pointerdown',poke,true);kick();loop()},
-    stop(){live=false;clearTimeout(timer);document.removeEventListener('pointerdown',poke,true);if(ac){const a=ac;ac=null;master=null;a.close().catch(e=>console.warn('배경음 끄기 오류',e))}},
+    start(){live=true;dk=false;EV.forEach(e=>document.addEventListener(e,poke,true));document.addEventListener('visibilitychange',vis);kick();loop()},
+    stop(){live=false;clearTimeout(timer);EV.forEach(e=>document.removeEventListener(e,poke,true));document.removeEventListener('visibilitychange',vis);if(ac){const a=ac;ac=null;master=null;pad=[];a.close().catch(e=>console.warn('배경음 끄기 오류',e))}},
     toggle(){on=!on;store.set('sealed.bgm',on);if(on)kick();else fade(0)},
     duck(v){v=!!v;if(v===dk)return;dk=v;if(ac)fade(level());else if(!v)kick()}}})();
 
@@ -10471,14 +10493,14 @@ GAMES.sealed={name:'봉인된 연구소',one:'혼자 조사하기',line:'3D 방�
 <button type="button" class="slHelpB" id="slHelpB" hidden aria-label="조작 방법 보기">? 조작</button>
 <div class="l3-bottom"><div class="slCtl" id="slCtl" role="group" aria-label="3D 조작"><button type="button" class="slMode" id="slMode" aria-pressed="false">돌리기</button><button type="button" data-n="l" aria-label="왼쪽">◀</button><button type="button" data-n="u" aria-label="위">▲</button><button type="button" data-n="d" aria-label="아래">▼</button><button type="button" data-n="r" aria-label="오른쪽">▶</button><button type="button" data-n="i" aria-label="확대">＋</button><button type="button" data-n="o" aria-label="축소">－</button></div><div class="l3-slots" id="l3Slots"></div><button type="button" class="l3-btn" id="l3CodeBtn">코드 입력</button></div>
 <div class="l3-pad" id="l3Pad" hidden><div class="pad"><h4>제어 패널 · 4자리 코드</h4><div class="pad-disp" id="l3PadDisp"></div><div class="pad-keys" id="l3PadKeys"></div><div class="pad-msg" id="l3PadMsg"></div><button type="button" class="btn ghost pad-close" id="l3PadClose">닫기</button></div></div></div>
-<button class="slSide" id="slNoteB" aria-label="단서 수첩">${slIco.note}수첩<em class="slBadge blue" id="slNbBadge"></em></button>
+<button class="slSide" id="slNoteB" aria-label="단서 수첩">${slIco.note}수첩<em class="slBadge blue" id="slNb"></em></button>
 <button class="slSide" id="slChatB" data-x="bChat" aria-label="채팅" hidden>${slIco.chat}채팅<em class="slBadge" id="slCb"></em></button>
 <aside class="slNote" id="slNote" aria-label="단서 수첩"><div class="slHead"><h3 id="slNoteT">단서 수첩</h3><button class="btn ghost" id="slNoteX">닫기</button></div>
 <div class="slBody"><div class="slStat" id="slStat"></div><div class="sec" id="slDgS"><h4>찾은 숫자</h4><div class="digits" id="slDg"></div></div>
 <div class="sec"><h4>추리 · 빈칸을 눌러 단어를 넣으세요</h4><div id="slSent"></div><button class="btn full" id="slChk" style="margin-top:8px">확인</button><div class="fb" id="slFb" role="status"></div><button class="btn success full" id="slNext" hidden>다음 방으로</button><button class="btn ghost full" id="slGu" hidden style="margin-top:8px">포기하고 진실 보기</button></div>
 <div class="sec"><h4>모은 단어 <span id="slWc"></span></h4><div id="slBank"></div></div><div class="sec"><h4>현장 사진</h4><div class="slGal" id="slGal"></div></div></div></aside></div>
 <div class="slBk" id="slBk" hidden></div><div class="slSheet" id="slSheet" hidden></div>
-<div class="slNarr" id="slNarr" hidden><div class="box" id="slNb"><div class="slNP" id="slNP"></div><div class="slNC"><div class="lbl" id="slNl"></div><div class="txt" id="slNt"></div><div class="act"><button class="btn ghost" id="slNs">건너뛰기</button><button class="btn" id="slNg" hidden>다음</button></div></div></div></div>
+<div class="slNarr" id="slNarr" hidden><div class="box"><div class="slNP" id="slNP"></div><div class="slNC"><div class="lbl" id="slNl"></div><div class="txt" id="slNt"></div><div class="act"><button class="btn ghost" id="slNs">건너뛰기</button><button class="btn" id="slNg" hidden>다음</button></div></div></div></div>
 <div class="slRot"><i></i><h3>폰을 가로로 돌려 주세요</h3><p>봉인된 연구소는 가로 화면에서만 할 수 있어요.</p><button class="btn" id="slRotB">가로로 크게 열기</button></div></div>`;
     document.documentElement.classList.add('slF');
     const W=$('slW');W.onclick=e=>{const b=e.target.closest('[data-x]');if(b){audio();$(b.dataset.x)?.click()}};
@@ -10520,7 +10542,7 @@ GAMES.sealed={name:'봉인된 연구소',one:'혼자 조사하기',line:'3D 방�
   bar_(g){const L=this.L,E=$('slStages');E.innerHTML=SL_IDS.map((r,i)=>`<button class="slStg${this.cleared_(g,i)?' done':''}${i>g.pg?' lock':''}${i===L.view?' cur':''}" data-i="${i}">${i>g.pg?'잠김 · ':''}${slName(i)}</button>`).join('');E.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(i<=R.cur.g.pg&&i!==L.view)this.enter_(i)}},
   /* 장면을 차례로 보여 줘요. 그림이 있는 장면은 왼쪽에 폴라로이드, 오른쪽에 글 */
   scenes_(list,lastGo,onDone){const M=this.M;let k=0;const next=()=>{if(this.M!==M)return;if(k>=list.length){$('slNarr').hidden=true;return onDone()}const sc=list[k++];this.scene_(sc,k<list.length?'다음':lastGo,next)};next()},
-  scene_(sc,goLbl,onGo){const M=this.M,L=this.L;$('slNl').textContent=sc.lbl;$('slNarr').hidden=false;const box=$('slNb'),P=$('slNP');box.classList.toggle('ph',!!sc.pic);P.innerHTML=sc.pic?this.pol_(sc.pic,sc.cap,-2.500):'';if(sc.pic){this.wire_(P);if(!L.ph.includes(sc.pic)){L.ph.push(sc.pic);this.save_()}}
+  scene_(sc,goLbl,onGo){const M=this.M,L=this.L;$('slNl').textContent=sc.lbl;$('slNarr').hidden=false;const box=$('slNarr').querySelector('.box'),P=$('slNP'),C=box.querySelector('.slNC');box.appendChild(C);C.classList.toggle('ov',!!sc.pic);box.classList.toggle('ph',!!sc.pic);$('slNarr').classList.toggle('ph',!!sc.pic);P.innerHTML=sc.pic?this.pol_(sc.pic,sc.cap,-1.200):'';if(sc.pic){P.querySelector('.slPolI').appendChild(C);this.wire_(P);if(!L.ph.includes(sc.pic)){L.ph.push(sc.pic);this.save_()}}
     const go=$('slNg'),sk=$('slNs'),el=$('slNt'),text=sc.text;go.hidden=true;sk.hidden=false;go.textContent=goLbl;clearInterval(M.nt);el.textContent='';el.scrollTop=0;let i=0,fast=calm();const cur=document.createElement('span');cur.className='cursor';
     const fin=()=>{clearInterval(M.nt);el.textContent=text;sk.hidden=true;go.hidden=false;go.focus()};sk.onclick=()=>{fast=true};go.onclick=()=>{clack(2);onGo()};
     M.nt=setInterval(()=>{if(fast||i>=text.length)return fin();el.textContent=text.slice(0,i+1);el.appendChild(cur);el.scrollTop=1e9;i++},24)},
@@ -10546,8 +10568,8 @@ GAMES.sealed={name:'봉인된 연구소',one:'혼자 조사하기',line:'3D 방�
     this.sheet_(`<h3>${esc(h.name)}</h3><div class="body" id="slHs">${this.txt_(h.text)}</div><div class="sub">${n?'점선 단어를 누르면 단서 수첩에 모여요.':'모을 단어가 없어요.'}</div><div class="l3-row"><button class="btn secondary" id="slShX">닫기</button></div>`);
     $('slShX').onclick=()=>this.closeSheet_();
     $('slHs').onclick=e=>{const el=e.target.closest('.w');if(!el)return;const cat=el.dataset.cat,w=el.dataset.word,id=cat+':'+w;if(L.words.has(id))return toast('이미 모은 단어예요: '+w);L.words.set(id,{cat,word:w,fresh:true});$('slHs').querySelectorAll('.w').forEach(x=>{if(x.dataset.cat===cat&&x.dataset.word===w)x.classList.add('got')});clack(2);toast(`수첩에 적었어요 · ${C[cat].label}: ${w}`);
-      if(!$('slNote').classList.contains('open')){L.fresh++;const b=$('slNbBadge');b.textContent='+'+L.fresh;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}this.save_();this.note_()}},
-  side_(){const e=$('slNote'),o=!e.classList.contains('open');e.classList.toggle('open',o);if(o){this.L.fresh=0;$('slNbBadge').classList.remove('show');this.note_()}},
+      if(!$('slNote').classList.contains('open')){L.fresh++;const b=$('slNb');b.textContent='+'+L.fresh;b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}this.save_();this.note_()}},
+  side_(){const e=$('slNote'),o=!e.classList.contains('open');e.classList.toggle('open',o);if(o){this.L.fresh=0;$('slNb').classList.remove('show');this.note_()}},
   note_(){const s=R.cur,L=this.L;if(!this.M||!L||!s?.g||!$('slNote'))return;const g=s.g,i=L.view,rid=SL_IDS[i],room=this.rooms[rid],F=L.filled[rid],C=SlCase.CATS,res=SlCase.checkRoom(room,F),done=!!g.sv[i];
     $('slStat').innerHTML=(i<3?`<span class="${g.ck[i]?'ok':''}">문 코드 ${g.ck[i]?'풀림':'잠김'}</span>`:'')+`<span class="${done?'ok':''}">빈칸 추리 ${done?'완료':`${res.total-res.empty}/${res.total}`}</span>`;
     $('slDgS').hidden=i===3;$('slDg').innerHTML=L.digits[rid].map(d=>`<span>${esc(d||'?')}</span>`).join('');
